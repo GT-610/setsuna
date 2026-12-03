@@ -54,6 +54,44 @@ void main() {
     );
   });
 
+  test(
+    'replays every activation queued before a callback is installed',
+    () async {
+      final primary = SingleInstanceService(port: 0);
+      addTearDown(primary.release);
+      expect(await primary.acquire(), SingleInstanceAcquireResult.acquired);
+
+      Future<SingleInstanceAcquireResult> activate(String uri) {
+        final secondary = SingleInstanceService(port: primary.port);
+        addTearDown(secondary.release);
+        return secondary.acquire(launchUri: uri);
+      }
+
+      expect(
+        await activate('https://first.com/file.zip'),
+        SingleInstanceAcquireResult.existingInstanceActivated,
+      );
+      expect(
+        await activate('https://second.com/file.zip'),
+        SingleInstanceAcquireResult.existingInstanceActivated,
+      );
+
+      final received = Completer<List<String?>>();
+      final launchUris = <String?>[];
+      primary.setOnActivate((String? launchUri) async {
+        launchUris.add(launchUri);
+        if (launchUris.length == 2 && !received.isCompleted) {
+          received.complete(launchUris);
+        }
+      });
+
+      expect(
+        await received.future.timeout(const Duration(seconds: 2)),
+        <String?>['https://first.com/file.zip', 'https://second.com/file.zip'],
+      );
+    },
+  );
+
   test('refuses startup when a port conflict cannot be confirmed', () async {
     final conflictingServer = await ServerSocket.bind(
       InternetAddress.loopbackIPv4,

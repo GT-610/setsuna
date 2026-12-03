@@ -27,7 +27,7 @@ class SingleInstanceService with Loggable {
   ServerSocket? _server;
   Future<void> Function(String? launchUri)? _onActivate;
   bool _activationPending = false;
-  String? _pendingActivationUri;
+  final List<String?> _pendingActivationUris = <String?>[];
 
   int get port => _server?.port ?? _port;
 
@@ -64,9 +64,11 @@ class SingleInstanceService with Loggable {
     _onActivate = callback;
     if (callback != null && _activationPending) {
       _activationPending = false;
-      final launchUri = _pendingActivationUri;
-      _pendingActivationUri = null;
-      unawaited(_invokeActivationCallback(callback, launchUri));
+      final pendingUris = List<String?>.of(_pendingActivationUris);
+      _pendingActivationUris.clear();
+      for (final launchUri in pendingUris) {
+        unawaited(_invokeActivationCallback(callback, launchUri));
+      }
     }
   }
 
@@ -126,7 +128,7 @@ class SingleInstanceService with Loggable {
       final callback = _onActivate;
       if (callback == null) {
         _activationPending = true;
-        _pendingActivationUri = launchUri;
+        _pendingActivationUris.add(launchUri);
       } else {
         unawaited(_invokeActivationCallback(callback, launchUri));
       }
