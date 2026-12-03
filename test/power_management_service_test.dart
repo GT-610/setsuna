@@ -155,6 +155,39 @@ void main() {
     expect(disposed, isTrue);
   });
 
+  test('reacquires the Linux inhibitor after a failed release', () async {
+    final calls = <bool>[];
+    final service = PowerManagementService(
+      isSupported: true,
+      isLinux: true,
+      setLinuxInhibitor: (enabled) async {
+        calls.add(enabled);
+        if (!enabled && calls.length == 2) {
+          throw StateError('close failed');
+        }
+      },
+      disposeLinuxInhibitor: () async {},
+    );
+
+    await service.synchronize(
+      enabled: true,
+      tasks: <DownloadTask>[
+        _task(status: DownloadStatus.active, taskStatus: 'active'),
+      ],
+    );
+    await service.release();
+    // The failed release must not be recorded as applied; enabling again
+    // has to reacquire the inhibitor.
+    await service.synchronize(
+      enabled: true,
+      tasks: <DownloadTask>[
+        _task(status: DownloadStatus.active, taskStatus: 'active'),
+      ],
+    );
+
+    expect(calls, <bool>[true, false, true]);
+  });
+
   test('does not call unsupported platform integrations', () async {
     var called = false;
     messenger.setMockMethodCallHandler(channel, (call) async {

@@ -118,6 +118,9 @@ class DesktopProgressService with Loggable {
             error: error,
             stackTrace: stackTrace,
           );
+          // The platform state no longer matches what we last recorded, so
+          // force a reconciliation even if the next desired value equals it.
+          _appliedProgress = null;
           // A newer progress value may have replaced the failed request
           // while it was in flight; process that instead of dropping it.
           if (_desiredProgress == progress) {
@@ -130,6 +133,7 @@ class DesktopProgressService with Loggable {
             error: error,
             stackTrace: stackTrace,
           );
+          _appliedProgress = null;
           if (_desiredProgress == progress) {
             break;
           }

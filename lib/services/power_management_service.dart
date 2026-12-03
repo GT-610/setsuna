@@ -114,6 +114,7 @@ class PowerManagementService with Loggable {
           );
           // A newer synchronization may have replaced the failed request
           // while it was in flight; process that instead of dropping it.
+          _appliedEnabled = null;
           if (_desiredEnabled == enabled) {
             break;
           }
@@ -124,6 +125,7 @@ class PowerManagementService with Loggable {
             error: error,
             stackTrace: stackTrace,
           );
+          _appliedEnabled = null;
           if (_desiredEnabled == enabled) {
             break;
           }

@@ -173,6 +173,10 @@ class DownloadPageState extends State<DownloadPage>
       }
       unawaited(_handlePendingProtocolLink());
     });
+    // A launched link can arrive between frames; post-frame callbacks alone
+    // do not request a new frame, so the dialog could wait for unrelated UI
+    // activity.
+    WidgetsBinding.instance.ensureVisualUpdate();
   }
 
   Future<void> _handlePendingProtocolLink() async {
