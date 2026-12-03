@@ -155,8 +155,11 @@ before first use.
 - Existing portable `data/` directories are copied on first launch. The source
   directory is retained as a recovery backup and migration is safe to retry.
 - RPC secrets and custom RPC headers are stored with
-  `flutter_secure_storage` (Windows Credential protection, macOS Keychain, and
-  Linux Secret Service). They are removed from JSON after verified migration.
+  `flutter_secure_storage` on Windows (Credential protection) and Linux (Secret
+  Service). macOS uses a small native bridge to the login keychain instead: the
+  plugin's data-protection keychain requires a team-signed entitlement, which
+  ad-hoc release packages do not have. Credentials are removed from the JSON
+  after verified migration.
 - If secure storage is unavailable, Setsuna keeps legacy data intact and
   refuses to rewrite credentials as plaintext.
 

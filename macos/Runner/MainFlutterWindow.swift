@@ -77,6 +77,56 @@ class MainFlutterWindow: NSWindow {
       result(nil)
     }
 
+    FlutterMethodChannel(
+      name: "setsuna/credential_store",
+      binaryMessenger: flutterViewController.engine.binaryMessenger
+    ).setMethodCallHandler { call, result in
+      guard let arguments = call.arguments as? [String: Any],
+            let key = arguments["key"] as? String,
+            !key.isEmpty else {
+        result(
+          FlutterError(
+            code: "invalid_arguments",
+            message: "Expected a non-empty key.",
+            details: nil
+          )
+        )
+        return
+      }
+      do {
+        switch call.method {
+        case "read":
+          result(try Self.readCredential(key: key))
+        case "write":
+          guard let value = arguments["value"] as? String else {
+            result(
+              FlutterError(
+                code: "invalid_arguments",
+                message: "Expected a string value.",
+                details: nil
+              )
+            )
+            return
+          }
+          try Self.writeCredential(key: key, value: value)
+          result(nil)
+        case "delete":
+          try Self.deleteCredential(key: key)
+          result(nil)
+        default:
+          result(FlutterMethodNotImplemented)
+        }
+      } catch {
+        result(
+          FlutterError(
+            code: "keychain_error",
+            message: "\(error)",
+            details: nil
+          )
+        )
+      }
+    }
+
     RegisterGeneratedPlugins(registry: flutterViewController)
 
     super.awakeFromNib()
@@ -149,6 +199,63 @@ class MainFlutterWindow: NSWindow {
   deinit {
     if powerAssertion != 0 {
       IOPMAssertionRelease(powerAssertion)
+    }
+  }
+
+  // MARK: - Legacy keychain credentials
+
+  private static let credentialService = "com.gt610.setsuna.credentials"
+
+  private static func credentialQuery(key: String) -> [CFString: Any] {
+    [
+      kSecClass: kSecClassGenericPassword,
+      kSecAttrService: credentialService,
+      kSecAttrAccount: key,
+    ]
+  }
+
+  private static func readCredential(key: String) throws -> String? {
+    var query = credentialQuery(key: key)
+    query[kSecReturnData] = true
+    query[kSecMatchLimit] = kSecMatchLimitOne
+    var item: CFTypeRef?
+    let status = SecItemCopyMatching(query as CFDictionary, &item)
+    if status == errSecItemNotFound {
+      return nil
+    }
+    guard status == errSecSuccess, let data = item as? Data else {
+      throw NSError(
+        domain: NSOSStatusErrorDomain,
+        code: Int(status),
+        userInfo: [NSLocalizedDescriptionKey: "Keychain read failed: \(status)"]
+      )
+    }
+    return String(data: data, encoding: .utf8)
+  }
+
+  private static func writeCredential(key: String, value: String) throws {
+    try deleteCredential(key: key)
+    var attributes = credentialQuery(key: key)
+    attributes[kSecValueData] = Data(value.utf8)
+    attributes[kSecAttrAccessible] = kSecAttrAccessibleWhenUnlocked
+    let status = SecItemAdd(attributes as CFDictionary, nil)
+    guard status == errSecSuccess else {
+      throw NSError(
+        domain: NSOSStatusErrorDomain,
+        code: Int(status),
+        userInfo: [NSLocalizedDescriptionKey: "Keychain write failed: \(status)"]
+      )
+    }
+  }
+
+  private static func deleteCredential(key: String) throws {
+    let status = SecItemDelete(credentialQuery(key: key) as CFDictionary)
+    guard status == errSecSuccess || status == errSecItemNotFound else {
+      throw NSError(
+        domain: NSOSStatusErrorDomain,
+        code: Int(status),
+        userInfo: [NSLocalizedDescriptionKey: "Keychain delete failed: \(status)"]
+      )
     }
   }
 }
