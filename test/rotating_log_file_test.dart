@@ -109,4 +109,24 @@ void main() {
       expect(current, 'fresh\n');
     },
   );
+
+  test('drains writes accepted before dispose', () async {
+    final sink = newSink();
+    final pending = sink.writeLine('last');
+    await sink.dispose();
+    await pending;
+
+    final contents = await File('${logDirectory.path}/app.log').readAsString();
+    expect(contents, 'last\n');
+  });
+
+  test('rejects writes submitted after dispose', () async {
+    final sink = newSink();
+    await sink.writeLine('first');
+    await sink.dispose();
+
+    await sink.writeLine('second');
+    final contents = await File('${logDirectory.path}/app.log').readAsString();
+    expect(contents, 'first\n');
+  });
 }

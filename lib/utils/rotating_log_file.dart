@@ -26,11 +26,15 @@ class RotatingLogFile {
   IOSink? _sink;
   int _bytesInCurrentFile = 0;
   Future<void> _tail = Future<void>.value();
-  bool _isDisposed = false;
+  bool _acceptingWrites = true;
 
   File get _currentFile => File(p.join(directory.path, '$baseName.log'));
 
   Future<void> writeLine(String line) {
+    if (!_acceptingWrites) {
+      // The sink is shutting down; already queued lines still drain.
+      return Future<void>.value();
+    }
     final next = _tail.then(
       (_) => _writeLineSerialized(line),
       onError: (_, _) => _writeLineSerialized(line),
@@ -40,20 +44,31 @@ class RotatingLogFile {
   }
 
   Future<void> dispose() async {
-    _isDisposed = true;
-    await _tail;
+    _acceptingWrites = false;
+    try {
+      await _tail;
+    } catch (_) {
+      // The failing write was already reported by the caller; disposal must
+      // still close the sink instead of surfacing the same error again.
+    }
     final sink = _sink;
     _sink = null;
-    if (sink != null) {
+    if (sink == null) {
+      return;
+    }
+    try {
       await sink.flush();
+    } catch (_) {
+      // Best effort: the descriptor is closed below either way.
+    }
+    try {
       await sink.close();
+    } catch (_) {
+      // Closing a failed sink must not fail disposal.
     }
   }
 
   Future<void> _writeLineSerialized(String line) async {
-    if (_isDisposed) {
-      return;
-    }
     await _ensureOpen();
     final data = utf8.encode('$line\n');
     if (_bytesInCurrentFile > 0 &&
@@ -65,9 +80,21 @@ class RotatingLogFile {
     if (sink == null) {
       throw StateError('The rotating log sink is not open');
     }
-    sink.add(data);
-    // Flush on every line so logs survive an engine or app crash.
-    await sink.flush();
+    try {
+      sink.add(data);
+      // Flush on every line so logs survive an engine or app crash.
+      await sink.flush();
+    } catch (error) {
+      // Drop the broken sink so the next record reopens the file after the
+      // underlying condition (permissions, disk, rotation) is fixed.
+      _sink = null;
+      try {
+        await sink.close();
+      } catch (_) {
+        // Ignore close failures; the original write error is more useful.
+      }
+      rethrow;
+    }
     _bytesInCurrentFile += data.length;
   }
 
@@ -93,8 +120,15 @@ class RotatingLogFile {
     final sink = _sink;
     _sink = null;
     if (sink != null) {
-      await sink.flush();
-      await sink.close();
+      try {
+        await sink.flush();
+      } finally {
+        try {
+          await sink.close();
+        } catch (_) {
+          // Rotation continues with the rename below.
+        }
+      }
     }
 
     final currentPath = _currentFile.path;

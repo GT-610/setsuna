@@ -100,7 +100,16 @@ void attachRotatingFileLog(
 void detachRotatingFileLog() {
   final sink = _rotatingFileLog;
   _rotatingFileLog = null;
-  unawaited(sink?.dispose());
+  if (sink == null) {
+    return;
+  }
+  unawaited(
+    sink.dispose().catchError((Object error) {
+      // Report without going back through the file sink being torn down.
+      // ignore: avoid_print
+      print('[Logging][WARNING] Failed to close the log file: $error');
+    }),
+  );
 }
 
 void _writeToFile(LogRecord record, String message, String? stackTrace) {
