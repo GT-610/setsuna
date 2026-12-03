@@ -160,7 +160,7 @@ class _SettingsPageState extends State<SettingsPage>
                   ]),
                   _buildTabView([
                     _buildDesktopShellSection(settings, l10n),
-                    if (Platform.isWindows)
+                    if (ProtocolIntegrationService().isSupported)
                       _buildProtocolSection(settings, l10n),
                   ]),
                   _buildAboutTabView(l10n),

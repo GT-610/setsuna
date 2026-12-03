@@ -165,7 +165,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get setAsDefaultClientTip =>
-      'Register this app to handle supported download links from Windows.';
+      'Register this app to handle supported download links from the system.';
 
   @override
   String get handleMagnetLinks => 'Handle magnet links';
@@ -180,8 +180,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get handleThunderLinksTip => 'Open thunder:// links with this app.';
 
   @override
+  String get protocolPreferenceSystemManagedTip =>
+      'On this platform the system manages default handlers. After enabling, choose Setsuna once when the system asks, or set it in your desktop environment settings.';
+
+  @override
   String protocolPreferenceRetryWarning(Object protocol) {
-    return 'The preference for $protocol was saved, but Windows registration failed. The app will retry on next launch.';
+    return 'The preference for $protocol was saved, but system registration failed. The app will retry on next launch.';
   }
 
   @override

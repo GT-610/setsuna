@@ -19,10 +19,39 @@ class ProtocolIntegrationService with Loggable {
     return _instance;
   }
 
-  ProtocolIntegrationService._internal();
+  ProtocolIntegrationService._internal() {
+    _channel.setMethodCallHandler(_handleMethodCall);
+  }
 
-  bool get isSupported => !kIsWeb && Platform.isWindows;
+  static bool get platformSupportsProtocolHandling =>
+      !kIsWeb && (Platform.isWindows || Platform.isMacOS || Platform.isLinux);
+
+  /// Whether the running platform can take over the default-client role for
+  /// supported schemes. On Windows this writes per-user registry keys; on
+  /// macOS registering the schemes in Info.plist is enough for LaunchServices
+  /// to offer Setsuna as the handler.
+  bool get isSupported => !kIsWeb && (Platform.isWindows || Platform.isMacOS);
   bool get hasPendingLaunchUri => _pendingLaunchUri != null;
+
+  /// Whether a toggle can programmatically claim or release the default
+  /// handler role on this platform. Windows can; macOS hands that decision
+  /// to LaunchServices, so toggles are informational there.
+  static bool get supportsProgrammaticRegistration =>
+      !kIsWeb && Platform.isWindows;
+
+  Future<void> _handleMethodCall(MethodCall call) async {
+    if (call.method == 'onLaunchUrl') {
+      final uri = normalizeIncomingUri('${call.arguments}');
+      if (uri != null) {
+        i('Received an external launch URI through the protocol channel');
+        _pendingLaunchUri = uri;
+      } else {
+        w('Ignored an invalid external launch URI from the protocol channel');
+      }
+      return;
+    }
+    throw MissingPluginException(call.method);
+  }
 
   void captureInitialArguments(List<String> args) {
     if (_pendingLaunchUri != null) {
@@ -70,6 +99,15 @@ class ProtocolIntegrationService with Loggable {
   Future<void> setProtocolEnabled(String scheme, bool enabled) async {
     if (!isSupported) {
       w('Protocol integration is not supported on the current platform');
+      return;
+    }
+    if (!supportsProgrammaticRegistration) {
+      // macOS: LaunchServices owns default-handler selection once the
+      // schemes are registered in Info.plist. Nothing to write here.
+      i(
+        'Protocol preference for ${scheme.toLowerCase()} recorded; the '
+        'system manages default handlers on this platform',
+      );
       return;
     }
 

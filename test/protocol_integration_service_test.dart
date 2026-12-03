@@ -1,13 +1,21 @@
 import 'dart:convert';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:setsuna/services/protocol_integration_service.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   group('ProtocolIntegrationService', () {
     late ProtocolIntegrationService service;
 
     setUp(() {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(
+            const MethodChannel('setsuna/protocol_integration'),
+            null,
+          );
       service = ProtocolIntegrationService();
     });
 
@@ -117,6 +125,48 @@ void main() {
         service.takePendingLaunchUri();
         expect(service.hasPendingLaunchUri, isFalse);
         expect(service.takePendingLaunchUri(), isNull);
+      });
+    });
+
+    group('protocol channel events', () {
+      const channel = MethodChannel('setsuna/protocol_integration');
+
+      tearDown(() {
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(channel, null);
+      });
+
+      Future<void> sendLaunchUrl(Object? arguments) {
+        return TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .handlePlatformMessage(
+              channel.name,
+              channel.codec.encodeMethodCall(
+                MethodCall('onLaunchUrl', arguments),
+              ),
+              (_) {},
+            );
+      }
+
+      test('queues external launch URLs from the platform channel', () async {
+        const uri = 'magnet:?xt=urn:btih:abc123&dn=test';
+        await sendLaunchUrl(uri);
+
+        expect(service.hasPendingLaunchUri, isTrue);
+        expect(service.takePendingLaunchUri(), uri);
+      });
+
+      test('ignores invalid launch URLs from the platform channel', () async {
+        await sendLaunchUrl('not-a-uri');
+
+        expect(service.hasPendingLaunchUri, isFalse);
+      });
+
+      test('decodes thunder launch URLs from the platform channel', () async {
+        final thunderUri =
+            'thunder://${base64Encode(utf8.encode('AAhttps://example.com/file.zipZZ'))}';
+        await sendLaunchUrl(thunderUri);
+
+        expect(service.takePendingLaunchUri(), 'https://example.com/file.zip');
       });
     });
   });

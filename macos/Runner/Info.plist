@@ -28,5 +28,24 @@
 	<string>MainMenu</string>
 	<key>NSPrincipalClass</key>
 	<string>NSApplication</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>com.gt610.setsuna.magnet</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>magnet</string>
+			</array>
+		</dict>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>com.gt610.setsuna.thunder</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>thunder</string>
+			</array>
+		</dict>
+	</array>
 </dict>
 </plist>

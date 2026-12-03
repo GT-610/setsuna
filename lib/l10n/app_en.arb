@@ -46,12 +46,13 @@
   "taskNotificationTip": "Show notifications when downloads complete or fail",
   "systemIntegration": "System Integration",
   "setAsDefaultClient": "Default client",
-  "setAsDefaultClientTip": "Register this app to handle supported download links from Windows.",
+  "setAsDefaultClientTip": "Register this app to handle supported download links from the system.",
   "handleMagnetLinks": "Handle magnet links",
   "handleMagnetLinksTip": "Open magnet:// links with this app.",
   "handleThunderLinks": "Handle thunder links",
   "handleThunderLinksTip": "Open thunder:// links with this app.",
-  "protocolPreferenceRetryWarning": "The preference for {protocol} was saved, but Windows registration failed. The app will retry on next launch.",
+  "protocolPreferenceSystemManagedTip": "On this platform the system manages default handlers. After enabling, choose Setsuna once when the system asks, or set it in your desktop environment settings.",
+  "protocolPreferenceRetryWarning": "The preference for {protocol} was saved, but system registration failed. The app will retry on next launch.",
   "@protocolPreferenceRetryWarning": {
     "placeholders": {
       "protocol": {}
