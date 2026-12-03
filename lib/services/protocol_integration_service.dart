@@ -37,10 +37,10 @@ class ProtocolIntegrationService with Loggable {
   bool get isSupported => !kIsWeb && (Platform.isWindows || Platform.isMacOS);
   bool get hasPendingLaunchUri => _pendingLaunchUris.isNotEmpty;
 
-  /// First queued launch URI without removing it. Used when a secondary
-  /// process hands its arguments to the running instance.
-  String? get pendingLaunchUri =>
-      _pendingLaunchUris.isEmpty ? null : _pendingLaunchUris.first;
+  /// Queued launch URIs without removing them. Used when a secondary process
+  /// hands its arguments to the running instance.
+  List<String> get pendingLaunchUris =>
+      List<String>.unmodifiable(_pendingLaunchUris);
 
   /// Whether a toggle can programmatically claim or release the default
   /// handler role on this platform. Windows can; macOS hands that decision

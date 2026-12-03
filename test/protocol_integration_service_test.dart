@@ -134,13 +134,18 @@ void main() {
         expect(service.takePendingLaunchUri(), isNull);
       });
 
-      test('exposes the first queued URI without consuming it', () {
+      test('exposes queued URIs without consuming them', () {
         service.enqueueExternalUri('https://first.com/file.zip');
         service.enqueueExternalUri('https://second.com/file.zip');
 
-        expect(service.pendingLaunchUri, 'https://first.com/file.zip');
+        expect(service.pendingLaunchUris, <String>[
+          'https://first.com/file.zip',
+          'https://second.com/file.zip',
+        ]);
         expect(service.takePendingLaunchUri(), 'https://first.com/file.zip');
-        expect(service.pendingLaunchUri, 'https://second.com/file.zip');
+        expect(service.pendingLaunchUris, <String>[
+          'https://second.com/file.zip',
+        ]);
       });
 
       test('returns null for takePendingLaunchUri when nothing captured', () {

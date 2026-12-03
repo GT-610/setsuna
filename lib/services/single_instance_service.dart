@@ -31,7 +31,9 @@ class SingleInstanceService with Loggable {
 
   int get port => _server?.port ?? _port;
 
-  Future<SingleInstanceAcquireResult> acquire({String? launchUri}) async {
+  Future<SingleInstanceAcquireResult> acquire({
+    List<String> launchUris = const <String>[],
+  }) async {
     if (_server != null) {
       return SingleInstanceAcquireResult.acquired;
     }
@@ -51,7 +53,7 @@ class SingleInstanceService with Loggable {
         error: error,
         stackTrace: stackTrace,
       );
-      if (await _activatePrimary(launchUri: launchUri)) {
+      if (await _activatePrimary(launchUris: launchUris)) {
         return SingleInstanceAcquireResult.existingInstanceActivated;
       }
 
@@ -78,7 +80,9 @@ class SingleInstanceService with Loggable {
     await server?.close();
   }
 
-  Future<bool> _activatePrimary({String? launchUri}) async {
+  Future<bool> _activatePrimary({
+    List<String> launchUris = const <String>[],
+  }) async {
     Socket? socket;
     try {
       socket = await Socket.connect(
@@ -86,10 +90,10 @@ class SingleInstanceService with Loggable {
         _port,
         timeout: const Duration(milliseconds: 800),
       );
-      final message = launchUri == null || launchUri.isEmpty
+      final message = launchUris.isEmpty
           ? _ACTIVATION_MESSAGE
           : '$_ACTIVATION_MESSAGE\t'
-                '${base64Url.encode(utf8.encode(launchUri))}';
+                '${base64Url.encode(utf8.encode(jsonEncode(launchUris)))}';
       socket.write('$message\n');
       await socket.flush();
       final acknowledgement = await utf8.decoder
@@ -121,16 +125,19 @@ class SingleInstanceService with Loggable {
       if (!activation.acknowledged) {
         return;
       }
-      final launchUri = activation.launchUri;
-
       socket.write('$_ACTIVATION_ACKNOWLEDGEMENT\n');
       await socket.flush();
       final callback = _onActivate;
+      final launchUris = activation.launchUris.isEmpty
+          ? const <String?>[null]
+          : List<String?>.of(activation.launchUris);
       if (callback == null) {
         _activationPending = true;
-        _pendingActivationUris.add(launchUri);
+        _pendingActivationUris.addAll(launchUris);
       } else {
-        unawaited(_invokeActivationCallback(callback, launchUri));
+        for (final launchUri in launchUris) {
+          unawaited(_invokeActivationCallback(callback, launchUri));
+        }
       }
     } catch (error, stackTrace) {
       w(
@@ -145,21 +152,29 @@ class SingleInstanceService with Loggable {
 
   /// Parses an activation line. A broken payload is treated as unrelated so
   /// the primary does not acknowledge a request it cannot honour.
-  ({bool acknowledged, String? launchUri}) _parseActivation(String message) {
+  ({bool acknowledged, List<String> launchUris}) _parseActivation(
+    String message,
+  ) {
     if (message == _ACTIVATION_MESSAGE) {
-      return (acknowledged: true, launchUri: null);
+      return (acknowledged: true, launchUris: const <String>[]);
     }
     final prefix = '$_ACTIVATION_MESSAGE\t';
     if (!message.startsWith(prefix)) {
-      return (acknowledged: false, launchUri: null);
+      return (acknowledged: false, launchUris: const <String>[]);
     }
     try {
-      final launchUri = utf8.decode(
-        base64Url.decode(message.substring(prefix.length)),
+      final decoded = jsonDecode(
+        utf8.decode(base64Url.decode(message.substring(prefix.length))),
       );
-      return (acknowledged: true, launchUri: launchUri);
+      if (decoded is! List) {
+        return (acknowledged: false, launchUris: const <String>[]);
+      }
+      return (
+        acknowledged: true,
+        launchUris: decoded.whereType<String>().toList(growable: false),
+      );
     } on FormatException {
-      return (acknowledged: false, launchUri: null);
+      return (acknowledged: false, launchUris: const <String>[]);
     }
   }
 

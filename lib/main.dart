@@ -24,7 +24,7 @@ void main(List<String> args) async {
 
   final singleInstanceService = SingleInstanceService.instance;
   final singleInstanceResult = await singleInstanceService.acquire(
-    launchUri: protocolService.pendingLaunchUri,
+    launchUris: protocolService.pendingLaunchUris,
   );
   switch (singleInstanceResult) {
     case SingleInstanceAcquireResult.acquired:
@@ -38,7 +38,7 @@ void main(List<String> args) async {
         _SingleInstanceStartupErrorApp(
           onRetry: () async {
             final retryResult = await singleInstanceService.acquire(
-              launchUri: protocolService.pendingLaunchUri,
+              launchUris: protocolService.pendingLaunchUris,
             );
             switch (retryResult) {
               case SingleInstanceAcquireResult.acquired:

@@ -44,7 +44,9 @@ void main() {
     final secondary = SingleInstanceService(port: primary.port);
     addTearDown(secondary.release);
     expect(
-      await secondary.acquire(launchUri: 'magnet:?xt=urn:btih:abc123'),
+      await secondary.acquire(
+        launchUris: <String>['magnet:?xt=urn:btih:abc123'],
+      ),
       SingleInstanceAcquireResult.existingInstanceActivated,
     );
 
@@ -64,7 +66,7 @@ void main() {
       Future<SingleInstanceAcquireResult> activate(String uri) {
         final secondary = SingleInstanceService(port: primary.port);
         addTearDown(secondary.release);
-        return secondary.acquire(launchUri: uri);
+        return secondary.acquire(launchUris: <String>[uri]);
       }
 
       expect(
