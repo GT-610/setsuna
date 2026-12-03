@@ -172,6 +172,42 @@ void main() {
     expect(called, isFalse);
   });
 
+  test(
+    'processes a newer sleep request after the in-flight one fails',
+    () async {
+      final firstStarted = Completer<void>();
+      final releaseFirst = Completer<void>();
+      final calls = <bool>[];
+      final service = PowerManagementService(
+        channel: channel,
+        isSupported: true,
+        isLinux: false,
+      );
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        calls.add((call.arguments! as Map)['enabled']! as bool);
+        if (calls.length == 1) {
+          firstStarted.complete();
+          await releaseFirst.future;
+          throw PlatformException(code: 'assertion_failed');
+        }
+        return null;
+      });
+
+      final first = service.release();
+      await firstStarted.future;
+      final second = service.synchronize(
+        enabled: true,
+        tasks: <DownloadTask>[
+          _task(status: DownloadStatus.active, taskStatus: 'active'),
+        ],
+      );
+      releaseFirst.complete();
+      await Future.wait(<Future<void>>[first, second]);
+
+      expect(calls, <bool>[false, true]);
+    },
+  );
+
   test('retries the same inhibitor state after a platform failure', () async {
     var attempts = 0;
     final service = PowerManagementService(

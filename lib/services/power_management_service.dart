@@ -112,14 +112,22 @@ class PowerManagementService with Loggable {
             error: error,
             stackTrace: stackTrace,
           );
-          break;
+          // A newer synchronization may have replaced the failed request
+          // while it was in flight; process that instead of dropping it.
+          if (_desiredEnabled == enabled) {
+            break;
+          }
+          continue;
         } catch (error, stackTrace) {
           w(
             'Failed to update download sleep prevention',
             error: error,
             stackTrace: stackTrace,
           );
-          break;
+          if (_desiredEnabled == enabled) {
+            break;
+          }
+          continue;
         }
         _appliedEnabled = enabled;
       }

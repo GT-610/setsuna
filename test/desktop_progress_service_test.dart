@@ -204,6 +204,55 @@ void main() {
     expect(applied, <double>[desktopProgressCleared]);
   });
 
+  test('processes a newer progress after the in-flight one fails', () async {
+    final firstStarted = Completer<void>();
+    final releaseFirst = Completer<void>();
+    var calls = 0;
+    final applied = <double>[];
+    final service = DesktopProgressService(
+      isSupported: true,
+      setProgress: (progress) async {
+        calls++;
+        if (calls == 1) {
+          firstStarted.complete();
+          await releaseFirst.future;
+          throw PlatformException(code: 'taskbar_failure');
+        }
+        applied.add(progress);
+      },
+    );
+
+    final first = service.synchronize(
+      enabled: true,
+      tasks: <DownloadTask>[
+        _task(
+          id: 'one',
+          status: DownloadStatus.active,
+          taskStatus: 'active',
+          totalBytes: 100,
+          completedBytes: 25,
+        ),
+      ],
+    );
+    await firstStarted.future;
+    final second = service.synchronize(
+      enabled: true,
+      tasks: <DownloadTask>[
+        _task(
+          id: 'one',
+          status: DownloadStatus.active,
+          taskStatus: 'active',
+          totalBytes: 100,
+          completedBytes: 75,
+        ),
+      ],
+    );
+    releaseFirst.complete();
+    await Future.wait(<Future<void>>[first, second]);
+
+    expect(applied, <double>[0.75]);
+  });
+
   test('retries the same progress after a platform failure', () async {
     var attempts = 0;
     final applied = <double>[];

@@ -118,14 +118,22 @@ class DesktopProgressService with Loggable {
             error: error,
             stackTrace: stackTrace,
           );
-          break;
+          // A newer progress value may have replaced the failed request
+          // while it was in flight; process that instead of dropping it.
+          if (_desiredProgress == progress) {
+            break;
+          }
+          continue;
         } catch (error, stackTrace) {
           w(
             'Failed to update desktop download progress',
             error: error,
             stackTrace: stackTrace,
           );
-          break;
+          if (_desiredProgress == progress) {
+            break;
+          }
+          continue;
         }
         _appliedProgress = progress;
       }
