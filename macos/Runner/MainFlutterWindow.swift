@@ -93,37 +93,53 @@ class MainFlutterWindow: NSWindow {
         )
         return
       }
-      do {
-        switch call.method {
-        case "read":
-          result(try Self.readCredential(key: key))
-        case "write":
-          guard let value = arguments["value"] as? String else {
+      guard call.method == "read" || call.method == "write" || call.method == "delete" else {
+        result(FlutterMethodNotImplemented)
+        return
+      }
+      var value: String?
+      if call.method == "write" {
+        guard let argument = arguments["value"] as? String else {
+          result(
+            FlutterError(
+              code: "invalid_arguments",
+              message: "Expected a string value.",
+              details: nil
+            )
+          )
+          return
+        }
+        value = argument
+      }
+
+      // Keychain Services can block its calling thread while it waits for the
+      // login keychain to unlock. Run the work on a serial queue so the
+      // window keeps processing events, and keep read/write/delete ordered.
+      Self.credentialQueue.async {
+        do {
+          switch call.method {
+          case "read":
+            let stored = try Self.readCredential(key: key)
+            DispatchQueue.main.async { result(stored) }
+          case "write":
+            try Self.writeCredential(key: key, value: value ?? "")
+            DispatchQueue.main.async { result(nil) }
+          default:
+            try Self.deleteCredential(key: key)
+            DispatchQueue.main.async { result(nil) }
+          }
+        } catch {
+          let message = "\(error)"
+          DispatchQueue.main.async {
             result(
               FlutterError(
-                code: "invalid_arguments",
-                message: "Expected a string value.",
+                code: "keychain_error",
+                message: message,
                 details: nil
               )
             )
-            return
           }
-          try Self.writeCredential(key: key, value: value)
-          result(nil)
-        case "delete":
-          try Self.deleteCredential(key: key)
-          result(nil)
-        default:
-          result(FlutterMethodNotImplemented)
         }
-      } catch {
-        result(
-          FlutterError(
-            code: "keychain_error",
-            message: "\(error)",
-            details: nil
-          )
-        )
       }
     }
 
@@ -205,6 +221,10 @@ class MainFlutterWindow: NSWindow {
   // MARK: - Legacy keychain credentials
 
   private static let credentialService = "com.gt610.setsuna.credentials"
+  private static let credentialQueue = DispatchQueue(
+    label: "com.gt610.setsuna.keychain",
+    qos: .userInitiated
+  )
 
   private static func credentialQuery(key: String) -> [CFString: Any] {
     [
@@ -234,9 +254,24 @@ class MainFlutterWindow: NSWindow {
   }
 
   private static func writeCredential(key: String, value: String) throws {
-    try deleteCredential(key: key)
+    let data = Data(value.utf8)
+    let updateStatus = SecItemUpdate(
+      credentialQuery(key: key) as CFDictionary,
+      [kSecValueData: data] as CFDictionary
+    )
+    if updateStatus == errSecSuccess {
+      return
+    }
+    guard updateStatus == errSecItemNotFound else {
+      throw NSError(
+        domain: NSOSStatusErrorDomain,
+        code: Int(updateStatus),
+        userInfo: [NSLocalizedDescriptionKey: "Keychain update failed: \(updateStatus)"]
+      )
+    }
+    // First write for this key: add it without deleting anything.
     var attributes = credentialQuery(key: key)
-    attributes[kSecValueData] = Data(value.utf8)
+    attributes[kSecValueData] = data
     attributes[kSecAttrAccessible] = kSecAttrAccessibleWhenUnlocked
     let status = SecItemAdd(attributes as CFDictionary, nil)
     guard status == errSecSuccess else {
