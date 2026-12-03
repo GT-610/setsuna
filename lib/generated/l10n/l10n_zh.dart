@@ -277,6 +277,17 @@ class AppLocalizationsZh extends AppLocalizations {
   String get viewLogsTip => '查看应用内日志与调试输出';
 
   @override
+  String get openLogFolder => '打开日志文件夹';
+
+  @override
+  String get openLogFolderTip => '在系统中查看持久化的日志文件';
+
+  @override
+  String failedToOpenLogFolder(Object error) {
+    return '打开日志文件夹失败：$error';
+  }
+
+  @override
   String get clearLogsConfirm => '清除日志？';
 
   @override

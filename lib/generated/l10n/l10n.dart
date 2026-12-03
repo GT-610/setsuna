@@ -596,6 +596,24 @@ abstract class AppLocalizations {
   /// **'View in-app logs and debug output'**
   String get viewLogsTip;
 
+  /// No description provided for @openLogFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Open log folder'**
+  String get openLogFolder;
+
+  /// No description provided for @openLogFolderTip.
+  ///
+  /// In en, this message translates to:
+  /// **'Reveal rotating log files on disk'**
+  String get openLogFolderTip;
+
+  /// No description provided for @failedToOpenLogFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to open the log folder: {error}'**
+  String failedToOpenLogFolder(Object error);
+
   /// No description provided for @clearLogsConfirm.
   ///
   /// In en, this message translates to:

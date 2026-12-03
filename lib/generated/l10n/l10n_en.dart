@@ -293,6 +293,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get viewLogsTip => 'View in-app logs and debug output';
 
   @override
+  String get openLogFolder => 'Open log folder';
+
+  @override
+  String get openLogFolderTip => 'Reveal rotating log files on disk';
+
+  @override
+  String failedToOpenLogFolder(Object error) {
+    return 'Failed to open the log folder: $error';
+  }
+
+  @override
   String get clearLogsConfirm => 'Clear logs?';
 
   @override

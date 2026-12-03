@@ -93,6 +93,14 @@
   "failedToSetCustomThemeColor": "Failed to set custom theme color: {error}",
   "viewLogs": "View logs",
   "viewLogsTip": "View in-app logs and debug output",
+  "openLogFolder": "Open log folder",
+  "openLogFolderTip": "Reveal rotating log files on disk",
+  "failedToOpenLogFolder": "Failed to open the log folder: {error}",
+  "@failedToOpenLogFolder": {
+    "placeholders": {
+      "error": {}
+    }
+  },
   "clearLogsConfirm": "Clear logs?",
   "maintenance": "Maintenance",
   "resetAppSettings": "Reset app settings",

@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:logging/logging.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../generated/l10n/l10n.dart';
 import '../services/debug_log_store.dart';
+import '../utils/app_paths.dart';
 import '../utils/logging.dart';
 
 final _logger = taggedLogger('DebugLogPage');
@@ -12,12 +14,45 @@ class DebugLogPage extends StatelessWidget {
 
   final String title;
 
+  Future<void> _openLogFolder(BuildContext context) async {
+    final l10n = AppLocalizations.of(context)!;
+    try {
+      final directory = AppPaths.instance.logDirectory;
+      if (!await directory.exists()) {
+        await directory.create(recursive: true);
+      }
+      final revealed = await launchUrl(
+        Uri.file(directory.path),
+        mode: LaunchMode.externalApplication,
+      );
+      if (!revealed) {
+        throw StateError('The platform refused to open the folder');
+      }
+    } catch (error, stackTrace) {
+      _logger.e(
+        'Failed to open the log folder',
+        error: error,
+        stackTrace: stackTrace,
+      );
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(l10n.failedToOpenLogFolder('$error'))),
+        );
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
         title: Text(title),
         actions: [
+          IconButton(
+            tooltip: AppLocalizations.of(context)!.openLogFolder,
+            onPressed: () => _openLogFolder(context),
+            icon: const Icon(Icons.folder_open_outlined),
+          ),
           IconButton(
             tooltip: MaterialLocalizations.of(context).copyButtonLabel,
             onPressed: () async {

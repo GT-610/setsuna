@@ -54,6 +54,7 @@ Future<void> _initializeApplication(
   SingleInstanceService singleInstanceService,
 ) async {
   await AppPaths.initialize();
+  attachRotatingFileLog(AppPaths.instance.logDirectory);
 
   final logger = taggedLogger('Main');
   try {

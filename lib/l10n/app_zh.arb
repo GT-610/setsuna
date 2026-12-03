@@ -93,6 +93,14 @@
   "failedToSetCustomThemeColor": "设置自定义主题色失败: {error}",
   "viewLogs": "查看日志",
   "viewLogsTip": "查看应用内日志与调试输出",
+  "openLogFolder": "打开日志文件夹",
+  "openLogFolderTip": "在系统中查看持久化的日志文件",
+  "failedToOpenLogFolder": "打开日志文件夹失败：{error}",
+  "@failedToOpenLogFolder": {
+    "placeholders": {
+      "error": {}
+    }
+  },
   "clearLogsConfirm": "清除日志？",
   "maintenance": "维护与恢复",
   "resetAppSettings": "重置应用设置",
