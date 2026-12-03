@@ -76,10 +76,10 @@ The current product goal is to cover the day-to-day workflow of a Motrix-style d
 ## Supported Platforms
 
 - Windows
-- macOS
+- macOS 12.0 or newer
 - Linux
 
-Desktop integration quality is currently strongest on Windows, which is the primary development target.
+Desktop integration quality is currently strongest on Windows, which is the primary development target. macOS builds target the Xcode version shipped on GitHub's `macos-latest` runner image.
 
 ## Development
 

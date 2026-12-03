@@ -99,10 +99,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - runner: macos-15
+          - runner: macos-latest
             core_target: macos-arm64
             artifact_arch: arm64
-          - runner: macos-15-intel
+          - runner: macos-26-intel
             core_target: macos-x64
             artifact_arch: x64
 
