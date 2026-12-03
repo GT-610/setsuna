@@ -105,19 +105,27 @@ class DesktopProgressService with Loggable {
         try {
           await _setProgress(progress);
         } on MissingPluginException {
+          // The integration is genuinely absent on this build; stop
+          // retrying so the loop does not spin forever.
           w('Desktop progress integration is unavailable');
+          _appliedProgress = progress;
+          continue;
         } on PlatformException catch (error, stackTrace) {
+          // Keep the desired/applied gap so the next synchronization
+          // retries instead of silently treating the failure as applied.
           w(
             'Failed to update desktop download progress',
             error: error,
             stackTrace: stackTrace,
           );
+          break;
         } catch (error, stackTrace) {
           w(
             'Failed to update desktop download progress',
             error: error,
             stackTrace: stackTrace,
           );
+          break;
         }
         _appliedProgress = progress;
       }

@@ -171,4 +171,32 @@ void main() {
 
     expect(called, isFalse);
   });
+
+  test('retries the same inhibitor state after a platform failure', () async {
+    var attempts = 0;
+    final service = PowerManagementService(
+      channel: channel,
+      isSupported: true,
+      isLinux: false,
+    );
+    final activeTasks = <DownloadTask>[
+      _task(status: DownloadStatus.active, taskStatus: 'active'),
+    ];
+
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      attempts++;
+      if (attempts == 1) {
+        throw PlatformException(code: 'assertion_failed');
+      }
+      return null;
+    });
+
+    await service.synchronize(enabled: true, tasks: activeTasks);
+    // The first attempt failed, so the inhibitor is still released.
+    await service.synchronize(enabled: true, tasks: activeTasks);
+    // The unchanged desired state is retried because the failure did not
+    // count as applied.
+    expect(attempts, 2);
+    await service.release();
+  });
 }
