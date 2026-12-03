@@ -284,6 +284,7 @@ class _MainWindowState extends State<MainWindow> with WindowListener, Loggable {
       enabled: initialSettings.clipboardMonitorEnabled,
       schemes: initialSettings.clipboardMonitorSchemes,
     );
+    unawaited(ProtocolIntegrationService().markProtocolReady());
     unawaited(_showPreparedWindow());
     _initSystemTrayCallbacks();
   }

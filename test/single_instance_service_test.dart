@@ -14,7 +14,7 @@ void main() {
     addTearDown(secondary.release);
 
     expect(await primary.acquire(), SingleInstanceAcquireResult.acquired);
-    primary.setOnActivate(() async {
+    primary.setOnActivate((String? launchUri) async {
       if (!activated.isCompleted) {
         activated.complete();
       }
@@ -27,6 +27,31 @@ void main() {
       SingleInstanceAcquireResult.existingInstanceActivated,
     );
     await activated.future.timeout(const Duration(seconds: 2));
+  });
+
+  test('forwards a launch URI to the primary process', () async {
+    final primary = SingleInstanceService(port: 0);
+    addTearDown(primary.release);
+    expect(await primary.acquire(), SingleInstanceAcquireResult.acquired);
+
+    final received = Completer<String?>();
+    primary.setOnActivate((String? launchUri) async {
+      if (!received.isCompleted) {
+        received.complete(launchUri);
+      }
+    });
+
+    final secondary = SingleInstanceService(port: primary.port);
+    addTearDown(secondary.release);
+    expect(
+      await secondary.acquire(launchUri: 'magnet:?xt=urn:btih:abc123'),
+      SingleInstanceAcquireResult.existingInstanceActivated,
+    );
+
+    expect(
+      await received.future.timeout(const Duration(seconds: 2)),
+      'magnet:?xt=urn:btih:abc123',
+    );
   });
 
   test('refuses startup when a port conflict cannot be confirmed', () async {

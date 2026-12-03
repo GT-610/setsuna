@@ -25,12 +25,13 @@ class SingleInstanceService with Loggable {
 
   final int _port;
   ServerSocket? _server;
-  Future<void> Function()? _onActivate;
+  Future<void> Function(String? launchUri)? _onActivate;
   bool _activationPending = false;
+  String? _pendingActivationUri;
 
   int get port => _server?.port ?? _port;
 
-  Future<SingleInstanceAcquireResult> acquire() async {
+  Future<SingleInstanceAcquireResult> acquire({String? launchUri}) async {
     if (_server != null) {
       return SingleInstanceAcquireResult.acquired;
     }
@@ -50,7 +51,7 @@ class SingleInstanceService with Loggable {
         error: error,
         stackTrace: stackTrace,
       );
-      if (await _activatePrimary()) {
+      if (await _activatePrimary(launchUri: launchUri)) {
         return SingleInstanceAcquireResult.existingInstanceActivated;
       }
 
@@ -59,11 +60,13 @@ class SingleInstanceService with Loggable {
     }
   }
 
-  void setOnActivate(Future<void> Function()? callback) {
+  void setOnActivate(Future<void> Function(String? launchUri)? callback) {
     _onActivate = callback;
     if (callback != null && _activationPending) {
       _activationPending = false;
-      unawaited(_invokeActivationCallback(callback));
+      final launchUri = _pendingActivationUri;
+      _pendingActivationUri = null;
+      unawaited(_invokeActivationCallback(callback, launchUri));
     }
   }
 
@@ -73,7 +76,7 @@ class SingleInstanceService with Loggable {
     await server?.close();
   }
 
-  Future<bool> _activatePrimary() async {
+  Future<bool> _activatePrimary({String? launchUri}) async {
     Socket? socket;
     try {
       socket = await Socket.connect(
@@ -81,7 +84,11 @@ class SingleInstanceService with Loggable {
         _port,
         timeout: const Duration(milliseconds: 800),
       );
-      socket.write('$_ACTIVATION_MESSAGE\n');
+      final message = launchUri == null || launchUri.isEmpty
+          ? _ACTIVATION_MESSAGE
+          : '$_ACTIVATION_MESSAGE\t'
+                '${base64Url.encode(utf8.encode(launchUri))}';
+      socket.write('$message\n');
       await socket.flush();
       final acknowledgement = await utf8.decoder
           .bind(socket)
@@ -108,17 +115,20 @@ class SingleInstanceService with Loggable {
           .transform(const LineSplitter())
           .first
           .timeout(const Duration(seconds: 1));
-      if (message != _ACTIVATION_MESSAGE) {
+      final activation = _parseActivation(message);
+      if (!activation.acknowledged) {
         return;
       }
+      final launchUri = activation.launchUri;
 
       socket.write('$_ACTIVATION_ACKNOWLEDGEMENT\n');
       await socket.flush();
       final callback = _onActivate;
       if (callback == null) {
         _activationPending = true;
+        _pendingActivationUri = launchUri;
       } else {
-        unawaited(_invokeActivationCallback(callback));
+        unawaited(_invokeActivationCallback(callback, launchUri));
       }
     } catch (error, stackTrace) {
       w(
@@ -131,11 +141,32 @@ class SingleInstanceService with Loggable {
     }
   }
 
+  /// Parses an activation line. A broken payload is treated as unrelated so
+  /// the primary does not acknowledge a request it cannot honour.
+  ({bool acknowledged, String? launchUri}) _parseActivation(String message) {
+    if (message == _ACTIVATION_MESSAGE) {
+      return (acknowledged: true, launchUri: null);
+    }
+    final prefix = '$_ACTIVATION_MESSAGE\t';
+    if (!message.startsWith(prefix)) {
+      return (acknowledged: false, launchUri: null);
+    }
+    try {
+      final launchUri = utf8.decode(
+        base64Url.decode(message.substring(prefix.length)),
+      );
+      return (acknowledged: true, launchUri: launchUri);
+    } on FormatException {
+      return (acknowledged: false, launchUri: null);
+    }
+  }
+
   Future<void> _invokeActivationCallback(
-    Future<void> Function() callback,
+    Future<void> Function(String? launchUri) callback,
+    String? launchUri,
   ) async {
     try {
-      await callback();
+      await callback(launchUri);
     } catch (error, stackTrace) {
       e(
         'Failed to activate the existing Setsuna window',

@@ -17,6 +17,9 @@ void main() {
             null,
           );
       service = ProtocolIntegrationService();
+      while (service.hasPendingLaunchUri) {
+        service.takePendingLaunchUri();
+      }
     });
 
     group('normalizeIncomingUri', () {
@@ -108,11 +111,36 @@ void main() {
         expect(service.takePendingLaunchUri(), 'https://example.com/file.zip');
       });
 
-      test('ignores subsequent calls after first capture', () {
+      test('queues subsequent calls in arrival order', () {
         service.captureInitialArguments(['https://first.com/file.zip']);
         service.captureInitialArguments(['https://second.com/file.zip']);
 
         expect(service.takePendingLaunchUri(), 'https://first.com/file.zip');
+        expect(service.takePendingLaunchUri(), 'https://second.com/file.zip');
+        expect(service.takePendingLaunchUri(), isNull);
+      });
+
+      test('ignores duplicate URIs and bumps the request version', () {
+        final version = service.launchRequestVersion.value;
+        service.captureInitialArguments([
+          'https://first.com/file.zip',
+          'https://first.com/file.zip',
+        ]);
+        service.enqueueExternalUri('https://second.com/file.zip');
+
+        expect(service.launchRequestVersion.value, version + 2);
+        expect(service.takePendingLaunchUri(), 'https://first.com/file.zip');
+        expect(service.takePendingLaunchUri(), 'https://second.com/file.zip');
+        expect(service.takePendingLaunchUri(), isNull);
+      });
+
+      test('exposes the first queued URI without consuming it', () {
+        service.enqueueExternalUri('https://first.com/file.zip');
+        service.enqueueExternalUri('https://second.com/file.zip');
+
+        expect(service.pendingLaunchUri, 'https://first.com/file.zip');
+        expect(service.takePendingLaunchUri(), 'https://first.com/file.zip');
+        expect(service.pendingLaunchUri, 'https://second.com/file.zip');
       });
 
       test('returns null for takePendingLaunchUri when nothing captured', () {

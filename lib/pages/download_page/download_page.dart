@@ -71,6 +71,9 @@ class DownloadPageState extends State<DownloadPage>
   void initState() {
     super.initState();
     _searchController = TextEditingController();
+    ProtocolIntegrationService().launchRequestVersion.addListener(
+      _schedulePendingProtocolLinkHandling,
+    );
   }
 
   @override
@@ -112,6 +115,9 @@ class DownloadPageState extends State<DownloadPage>
   void dispose() {
     instanceManager?.removeListener(_handleInstanceChanges);
     downloadDataService?.removeListener(_handleDownloadDataChanges);
+    ProtocolIntegrationService().launchRequestVersion.removeListener(
+      _schedulePendingProtocolLinkHandling,
+    );
     _searchController.dispose();
     _pageFocusNode.dispose();
     _searchFocusNode.dispose();
@@ -186,12 +192,17 @@ class DownloadPageState extends State<DownloadPage>
 
     _isHandlingPendingProtocolLink = true;
     try {
-      final pendingUri = protocolService.takePendingLaunchUri();
-      if (pendingUri == null || !mounted) {
-        return;
+      while (mounted && protocolService.hasPendingLaunchUri) {
+        final targetInstances = instanceManager!.getConnectedInstances();
+        if (targetInstances.isEmpty) {
+          return;
+        }
+        final pendingUri = protocolService.takePendingLaunchUri();
+        if (pendingUri == null) {
+          return;
+        }
+        await _showAddTaskDialog(context, initialUri: pendingUri);
       }
-
-      _showAddTaskDialog(context, initialUri: pendingUri);
     } finally {
       _isHandlingPendingProtocolLink = false;
     }
@@ -805,15 +816,15 @@ class DownloadPageState extends State<DownloadPage>
     );
   }
 
-  void _showAddTaskDialog(BuildContext context, {String? initialUri}) {
-    _showAddTaskDialogWithSeed(context, initialUri: initialUri);
+  Future<void> _showAddTaskDialog(BuildContext context, {String? initialUri}) {
+    return _showAddTaskDialogWithSeed(context, initialUri: initialUri);
   }
 
   void showAddTaskDialogFromExternalTrigger({String? initialUri}) {
     if (!mounted) {
       return;
     }
-    _showAddTaskDialog(context, initialUri: initialUri);
+    unawaited(_showAddTaskDialog(context, initialUri: initialUri));
   }
 
   Future<void> _handleDroppedFiles(List<String> paths) async {
@@ -863,13 +874,13 @@ class DownloadPageState extends State<DownloadPage>
     );
   }
 
-  void _showAddTaskDialogWithSeed(
+  Future<void> _showAddTaskDialogWithSeed(
     BuildContext context, {
     String? initialUri,
     String? initialTorrentFilePath,
     String? initialMetalinkFilePath,
     int initialTabIndex = 0,
-  }) {
+  }) async {
     final pageContext = context;
     final l10n = AppLocalizations.of(context)!;
     final settings = Provider.of<Settings>(context, listen: false);
@@ -893,7 +904,7 @@ class DownloadPageState extends State<DownloadPage>
       return;
     }
 
-    showDialog(
+    await showDialog<void>(
       context: context,
       builder: (context) {
         return AddTaskDialog(
