@@ -89,7 +89,7 @@ Icon=com.gt610.setsuna
 Terminal=false
 Type=Application
 Categories=Network;FileTransfer;
-MimeType=application/x-bittorrent;x-scheme-handler/magnet;
+MimeType=application/x-bittorrent;x-scheme-handler/magnet;x-scheme-handler/thunder;
 StartupWMClass=com.gt610.setsuna
 DESKTOP
 

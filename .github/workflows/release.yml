@@ -1,5 +1,10 @@
 name: Release
 
+env:
+  # Pin the toolchain: analyzer rules and formatting must not drift with
+  # whatever "stable" happens to be on the day CI runs.
+  FLUTTER_VERSION: "3.47.9"
+
 on:
   workflow_dispatch:
 
@@ -63,7 +68,7 @@ jobs:
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
-          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
 
       - name: Build and verify Windows release
         shell: powershell
@@ -99,10 +104,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - runner: macos-15
+          - runner: macos-latest
             core_target: macos-arm64
             artifact_arch: arm64
-          - runner: macos-15-intel
+          - runner: macos-26-intel
             core_target: macos-x64
             artifact_arch: x64
 
@@ -115,7 +120,7 @@ jobs:
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
-          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
 
       - name: Resolve macOS signing mode
         id: signing
@@ -230,14 +235,14 @@ jobs:
         if: matrix.flutter_sdk == 'archive'
         uses: subosito/flutter-action@v2
         with:
-          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
 
       - name: Check out Flutter source for ARM64
         if: matrix.flutter_sdk == 'source'
         uses: actions/checkout@v6
         with:
           repository: flutter/flutter
-          ref: stable
+          ref: ${{ env.FLUTTER_VERSION }}
           path: flutter-sdk
           fetch-depth: 0
 

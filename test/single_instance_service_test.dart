@@ -14,7 +14,7 @@ void main() {
     addTearDown(secondary.release);
 
     expect(await primary.acquire(), SingleInstanceAcquireResult.acquired);
-    primary.setOnActivate(() async {
+    primary.setOnActivate((String? launchUri) async {
       if (!activated.isCompleted) {
         activated.complete();
       }
@@ -28,6 +28,71 @@ void main() {
     );
     await activated.future.timeout(const Duration(seconds: 2));
   });
+
+  test('forwards a launch URI to the primary process', () async {
+    final primary = SingleInstanceService(port: 0);
+    addTearDown(primary.release);
+    expect(await primary.acquire(), SingleInstanceAcquireResult.acquired);
+
+    final received = Completer<String?>();
+    primary.setOnActivate((String? launchUri) async {
+      if (!received.isCompleted) {
+        received.complete(launchUri);
+      }
+    });
+
+    final secondary = SingleInstanceService(port: primary.port);
+    addTearDown(secondary.release);
+    expect(
+      await secondary.acquire(
+        launchUris: <String>['magnet:?xt=urn:btih:abc123'],
+      ),
+      SingleInstanceAcquireResult.existingInstanceActivated,
+    );
+
+    expect(
+      await received.future.timeout(const Duration(seconds: 2)),
+      'magnet:?xt=urn:btih:abc123',
+    );
+  });
+
+  test(
+    'replays every activation queued before a callback is installed',
+    () async {
+      final primary = SingleInstanceService(port: 0);
+      addTearDown(primary.release);
+      expect(await primary.acquire(), SingleInstanceAcquireResult.acquired);
+
+      Future<SingleInstanceAcquireResult> activate(String uri) {
+        final secondary = SingleInstanceService(port: primary.port);
+        addTearDown(secondary.release);
+        return secondary.acquire(launchUris: <String>[uri]);
+      }
+
+      expect(
+        await activate('https://first.com/file.zip'),
+        SingleInstanceAcquireResult.existingInstanceActivated,
+      );
+      expect(
+        await activate('https://second.com/file.zip'),
+        SingleInstanceAcquireResult.existingInstanceActivated,
+      );
+
+      final received = Completer<List<String?>>();
+      final launchUris = <String?>[];
+      primary.setOnActivate((String? launchUri) async {
+        launchUris.add(launchUri);
+        if (launchUris.length == 2 && !received.isCompleted) {
+          received.complete(launchUris);
+        }
+      });
+
+      expect(
+        await received.future.timeout(const Duration(seconds: 2)),
+        <String?>['https://first.com/file.zip', 'https://second.com/file.zip'],
+      );
+    },
+  );
 
   test('refuses startup when a port conflict cannot be confirmed', () async {
     final conflictingServer = await ServerSocket.bind(

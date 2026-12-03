@@ -46,12 +46,13 @@
   "taskNotificationTip": "在下载完成或失败时显示通知",
   "systemIntegration": "系统集成",
   "setAsDefaultClient": "默认客户端",
-  "setAsDefaultClientTip": "将此应用注册为 Windows 中受支持下载链接的处理程序。",
+  "setAsDefaultClientTip": "将此应用注册为系统中受支持下载链接的处理程序。",
   "handleMagnetLinks": "处理 magnet 链接",
   "handleMagnetLinksTip": "使用此应用打开 magnet:// 链接。",
   "handleThunderLinks": "处理 thunder 链接",
   "handleThunderLinksTip": "使用此应用打开 thunder:// 链接。",
-  "protocolPreferenceRetryWarning": "{protocol} 的偏好已保存，但 Windows 注册失败。应用会在下次启动时重试。",
+  "protocolPreferenceSystemManagedTip": "在此平台上默认处理器由系统管理。启用后，系统询问时选择一次 Setsuna，或在桌面环境的设置中指定。",
+  "protocolPreferenceRetryWarning": "{protocol} 的偏好已保存，但系统注册失败。应用会在下次启动时重试。",
   "@protocolPreferenceRetryWarning": {
     "placeholders": {
       "protocol": {}
@@ -93,6 +94,14 @@
   "failedToSetCustomThemeColor": "设置自定义主题色失败: {error}",
   "viewLogs": "查看日志",
   "viewLogsTip": "查看应用内日志与调试输出",
+  "openLogFolder": "打开日志文件夹",
+  "openLogFolderTip": "在系统中查看持久化的日志文件",
+  "failedToOpenLogFolder": "打开日志文件夹失败：{error}",
+  "@failedToOpenLogFolder": {
+    "placeholders": {
+      "error": {}
+    }
+  },
   "clearLogsConfirm": "清除日志？",
   "maintenance": "维护与恢复",
   "resetAppSettings": "重置应用设置",

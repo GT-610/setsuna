@@ -1,12 +1,16 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:logging/logging.dart';
 
 import '../services/debug_log_store.dart';
+import 'rotating_log_file.dart';
 
 Level get defaultLogLevel => Level.INFO;
 
 StreamSubscription<LogRecord>? _rootLogSubscription;
+RotatingLogFile? _rotatingFileLog;
+bool _rotatingFileLogFailureReported = false;
 
 String _formatRecord(LogRecord record) {
   final message = _redactSensitiveText(
@@ -73,7 +77,61 @@ void initializeAppLogging({Level? level}) {
       // ignore: avoid_print
       print(displayStackTrace);
     }
+    _writeToFile(record, displayMessage, displayStackTrace);
   });
+}
+
+/// Appends every subsequent log record to rotating files inside
+/// [logDirectory]. Creation is deferred to the first write, so an
+/// unwritable location surfaces as a one-time warning instead of blocking
+/// application startup.
+void attachRotatingFileLog(
+  Directory logDirectory, {
+  String baseName = 'setsuna',
+}) {
+  detachRotatingFileLog();
+  final sink = RotatingLogFile(directory: logDirectory, baseName: baseName);
+  _rotatingFileLog = sink;
+  _rotatingFileLogFailureReported = false;
+  taggedLogger('Logging').i('Appending log records to ${sink.directory.path}');
+}
+
+/// Stops file logging; buffered lines are flushed asynchronously.
+void detachRotatingFileLog() {
+  final sink = _rotatingFileLog;
+  _rotatingFileLog = null;
+  if (sink == null) {
+    return;
+  }
+  unawaited(
+    sink.dispose().catchError((Object error) {
+      // Report without going back through the file sink being torn down.
+      // ignore: avoid_print
+      print('[Logging][WARNING] Failed to close the log file: $error');
+    }),
+  );
+}
+
+void _writeToFile(LogRecord record, String message, String? stackTrace) {
+  final sink = _rotatingFileLog;
+  if (sink == null) {
+    return;
+  }
+  final time = record.time.toIso8601String();
+  var line = '[$time][${record.loggerName}][${record.level.name}] $message';
+  if (stackTrace != null) {
+    line = '$line\n$stackTrace';
+  }
+  unawaited(
+    sink.writeLine(line).catchError((Object error) {
+      if (_rotatingFileLogFailureReported) {
+        return;
+      }
+      _rotatingFileLogFailureReported = true;
+      // ignore: avoid_print
+      print('[Logging][WARNING] Failed to persist a log record: $error');
+    }),
+  );
 }
 
 Logger taggedLogger(String tag) => Logger(tag);

@@ -160,7 +160,7 @@ class _SettingsPageState extends State<SettingsPage>
                   ]),
                   _buildTabView([
                     _buildDesktopShellSection(settings, l10n),
-                    if (Platform.isWindows)
+                    if (ProtocolIntegrationService().isSupported)
                       _buildProtocolSection(settings, l10n),
                   ]),
                   _buildAboutTabView(l10n),
@@ -480,30 +480,41 @@ class _SettingsPageState extends State<SettingsPage>
               ),
             ),
           ),
-          _buildSettingsGroup([
-            _buildSwitchTile(
-              title: l10n.handleMagnetLinks,
-              subtitle: l10n.handleMagnetLinksTip,
-              value: settings.protocolMagnetEnabled,
-              onChanged: (value) => _setProtocolPreference(
-                scheme: 'magnet',
-                protocolLabel: 'magnet://',
-                value: value,
-                persist: settings.setProtocolMagnetEnabled,
+          if (ProtocolIntegrationService.supportsProgrammaticRegistration)
+            _buildSettingsGroup([
+              _buildSwitchTile(
+                title: l10n.handleMagnetLinks,
+                subtitle: l10n.handleMagnetLinksTip,
+                value: settings.protocolMagnetEnabled,
+                onChanged: (value) => _setProtocolPreference(
+                  scheme: 'magnet',
+                  protocolLabel: 'magnet://',
+                  value: value,
+                  persist: settings.setProtocolMagnetEnabled,
+                ),
+              ),
+              _buildSwitchTile(
+                title: l10n.handleThunderLinks,
+                subtitle: l10n.handleThunderLinksTip,
+                value: settings.protocolThunderEnabled,
+                onChanged: (value) => _setProtocolPreference(
+                  scheme: 'thunder',
+                  protocolLabel: 'thunder://',
+                  value: value,
+                  persist: settings.setProtocolThunderEnabled,
+                ),
+              ),
+            ])
+          else
+            Padding(
+              padding: const EdgeInsets.fromLTRB(4, 0, 4, 10),
+              child: Text(
+                l10n.protocolPreferenceSystemManagedTip,
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
               ),
             ),
-            _buildSwitchTile(
-              title: l10n.handleThunderLinks,
-              subtitle: l10n.handleThunderLinksTip,
-              value: settings.protocolThunderEnabled,
-              onChanged: (value) => _setProtocolPreference(
-                scheme: 'thunder',
-                protocolLabel: 'thunder://',
-                value: value,
-                persist: settings.setProtocolThunderEnabled,
-              ),
-            ),
-          ]),
         ],
       ),
     );

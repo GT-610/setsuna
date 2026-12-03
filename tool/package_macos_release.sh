@@ -42,11 +42,25 @@ trap cleanup EXIT
 cd "$workspace"
 rm -rf build/macos
 flutter pub get
+# Generate the Xcode configuration first, then build without letting Xcode
+# sign anything. Xcode 26 and newer refuse to sign entitlement-bearing targets
+# unless a development certificate is installed, which GitHub's hosted runners
+# do not have. This script applies the release entitlements itself below.
 flutter build macos \
   --release \
+  --config-only \
   --no-pub \
   --build-name="$build_name" \
   --build-number="$build_number"
+xcodebuild \
+  -workspace macos/Runner.xcworkspace \
+  -scheme Runner \
+  -configuration Release \
+  -destination 'platform=macOS' \
+  CODE_SIGNING_ALLOWED=NO \
+  SYMROOT="$workspace/build/macos/Build/Products" \
+  OBJROOT="$workspace/build/macos/Build/Intermediates.noindex" \
+  build
 
 if [[ ! -d "$app_path" ]]; then
   echo "macOS application bundle was not created at $app_path" >&2
@@ -73,12 +87,24 @@ for forbidden_file in aria2.log aria2.session; do
 done
 
 xattr -cr "$app_path"
-codesign_options=(--force --options runtime --sign "$signing_identity")
+codesign_options=(--force --sign "$signing_identity")
 if [[ "$ad_hoc_signing" == "false" ]]; then
-  codesign_options+=(--timestamp)
+  # A Developer ID signature has to opt into the hardened runtime so the
+  # notarization service accepts it. Ad-hoc builds must not: macOS refuses to
+  # launch an ad-hoc app whose hardened runtime has no team identity.
+  codesign_options+=(--options runtime --timestamp)
 fi
 codesign "${codesign_options[@]}" "$core_dir/aria2c"
-codesign "${codesign_options[@]}" --deep "$app_path"
+
+# Sign nested code deepest-first. `codesign --deep` alone leaves frameworks
+# with stale resource seals on Apple silicon and then fails strict
+# verification, so every bundled framework is signed explicitly before the
+# application itself.
+while IFS= read -r -d '' framework; do
+  codesign "${codesign_options[@]}" "$framework"
+done < <(find "$app_path/Contents/Frameworks" -mindepth 1 -maxdepth 1 \
+  -name '*.framework' -print0)
+
 codesign "${codesign_options[@]}" \
   --entitlements "$workspace/macos/Runner/Release.entitlements" \
   "$app_path"

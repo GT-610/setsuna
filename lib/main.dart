@@ -19,11 +19,16 @@ void main(List<String> args) async {
   WidgetsFlutterBinding.ensureInitialized();
   initializeAppLogging();
 
+  final protocolService = ProtocolIntegrationService();
+  protocolService.captureInitialArguments(args);
+
   final singleInstanceService = SingleInstanceService.instance;
-  final singleInstanceResult = await singleInstanceService.acquire();
+  final singleInstanceResult = await singleInstanceService.acquire(
+    launchUris: protocolService.pendingLaunchUris,
+  );
   switch (singleInstanceResult) {
     case SingleInstanceAcquireResult.acquired:
-      await _initializeApplication(args, singleInstanceService);
+      await _initializeApplication(singleInstanceService);
     case SingleInstanceAcquireResult.existingInstanceActivated:
       return;
     case SingleInstanceAcquireResult.unconfirmedConflict:
@@ -32,10 +37,12 @@ void main(List<String> args) async {
       runApp(
         _SingleInstanceStartupErrorApp(
           onRetry: () async {
-            final retryResult = await singleInstanceService.acquire();
+            final retryResult = await singleInstanceService.acquire(
+              launchUris: protocolService.pendingLaunchUris,
+            );
             switch (retryResult) {
               case SingleInstanceAcquireResult.acquired:
-                await _initializeApplication(args, singleInstanceService);
+                await _initializeApplication(singleInstanceService);
               case SingleInstanceAcquireResult.existingInstanceActivated:
                 exit(0);
               case SingleInstanceAcquireResult.unconfirmedConflict:
@@ -50,10 +57,10 @@ void main(List<String> args) async {
 }
 
 Future<void> _initializeApplication(
-  List<String> args,
   SingleInstanceService singleInstanceService,
 ) async {
   await AppPaths.initialize();
+  attachRotatingFileLog(AppPaths.instance.logDirectory);
 
   final logger = taggedLogger('Main');
   try {
@@ -75,8 +82,6 @@ Future<void> _initializeApplication(
     );
   }
 
-  ProtocolIntegrationService().captureInitialArguments(args);
-
   final settings = Settings();
   await settings.loadSettings();
   BuiltinInstanceService().bindSettings(settings);
@@ -92,9 +97,12 @@ Future<void> _initializeApplication(
 
   // Initialize window manager
   await WindowManagerService().initialize(hideTitleBar: settings.hideTitleBar);
-  singleInstanceService.setOnActivate(() async {
+  singleInstanceService.setOnActivate((String? launchUri) async {
     await windowManager.show();
     await windowManager.focus();
+    if (launchUri != null) {
+      ProtocolIntegrationService().enqueueExternalUri(launchUri);
+    }
   });
 
   // Run the application

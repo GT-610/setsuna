@@ -100,19 +100,36 @@ class PowerManagementService with Loggable {
             );
           }
         } on MissingPluginException {
+          // The integration is genuinely absent on this build; stop
+          // retrying so the loop does not spin forever.
           w('Power management integration is unavailable');
+          _appliedEnabled = enabled;
         } on PlatformException catch (error, stackTrace) {
+          // Keep the desired/applied gap so the next synchronization
+          // retries instead of silently treating the failure as applied.
           w(
             'Failed to update download sleep prevention',
             error: error,
             stackTrace: stackTrace,
           );
+          // A newer synchronization may have replaced the failed request
+          // while it was in flight; process that instead of dropping it.
+          _appliedEnabled = null;
+          if (_desiredEnabled == enabled) {
+            break;
+          }
+          continue;
         } catch (error, stackTrace) {
           w(
             'Failed to update download sleep prevention',
             error: error,
             stackTrace: stackTrace,
           );
+          _appliedEnabled = null;
+          if (_desiredEnabled == enabled) {
+            break;
+          }
+          continue;
         }
         _appliedEnabled = enabled;
       }

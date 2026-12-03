@@ -1,14 +1,25 @@
 import 'dart:convert';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:setsuna/services/protocol_integration_service.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   group('ProtocolIntegrationService', () {
     late ProtocolIntegrationService service;
 
     setUp(() {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(
+            const MethodChannel('setsuna/protocol_integration'),
+            null,
+          );
       service = ProtocolIntegrationService();
+      while (service.hasPendingLaunchUri) {
+        service.takePendingLaunchUri();
+      }
     });
 
     group('normalizeIncomingUri', () {
@@ -100,11 +111,41 @@ void main() {
         expect(service.takePendingLaunchUri(), 'https://example.com/file.zip');
       });
 
-      test('ignores subsequent calls after first capture', () {
+      test('queues subsequent calls in arrival order', () {
         service.captureInitialArguments(['https://first.com/file.zip']);
         service.captureInitialArguments(['https://second.com/file.zip']);
 
         expect(service.takePendingLaunchUri(), 'https://first.com/file.zip');
+        expect(service.takePendingLaunchUri(), 'https://second.com/file.zip');
+        expect(service.takePendingLaunchUri(), isNull);
+      });
+
+      test('ignores duplicate URIs and bumps the request version', () {
+        final version = service.launchRequestVersion.value;
+        service.captureInitialArguments([
+          'https://first.com/file.zip',
+          'https://first.com/file.zip',
+        ]);
+        service.enqueueExternalUri('https://second.com/file.zip');
+
+        expect(service.launchRequestVersion.value, version + 2);
+        expect(service.takePendingLaunchUri(), 'https://first.com/file.zip');
+        expect(service.takePendingLaunchUri(), 'https://second.com/file.zip');
+        expect(service.takePendingLaunchUri(), isNull);
+      });
+
+      test('exposes queued URIs without consuming them', () {
+        service.enqueueExternalUri('https://first.com/file.zip');
+        service.enqueueExternalUri('https://second.com/file.zip');
+
+        expect(service.pendingLaunchUris, <String>[
+          'https://first.com/file.zip',
+          'https://second.com/file.zip',
+        ]);
+        expect(service.takePendingLaunchUri(), 'https://first.com/file.zip');
+        expect(service.pendingLaunchUris, <String>[
+          'https://second.com/file.zip',
+        ]);
       });
 
       test('returns null for takePendingLaunchUri when nothing captured', () {
@@ -117,6 +158,48 @@ void main() {
         service.takePendingLaunchUri();
         expect(service.hasPendingLaunchUri, isFalse);
         expect(service.takePendingLaunchUri(), isNull);
+      });
+    });
+
+    group('protocol channel events', () {
+      const channel = MethodChannel('setsuna/protocol_integration');
+
+      tearDown(() {
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(channel, null);
+      });
+
+      Future<void> sendLaunchUrl(Object? arguments) {
+        return TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .handlePlatformMessage(
+              channel.name,
+              channel.codec.encodeMethodCall(
+                MethodCall('onLaunchUrl', arguments),
+              ),
+              (_) {},
+            );
+      }
+
+      test('queues external launch URLs from the platform channel', () async {
+        const uri = 'magnet:?xt=urn:btih:abc123&dn=test';
+        await sendLaunchUrl(uri);
+
+        expect(service.hasPendingLaunchUri, isTrue);
+        expect(service.takePendingLaunchUri(), uri);
+      });
+
+      test('ignores invalid launch URLs from the platform channel', () async {
+        await sendLaunchUrl('not-a-uri');
+
+        expect(service.hasPendingLaunchUri, isFalse);
+      });
+
+      test('decodes thunder launch URLs from the platform channel', () async {
+        final thunderUri =
+            'thunder://${base64Encode(utf8.encode('AAhttps://example.com/file.zipZZ'))}';
+        await sendLaunchUrl(thunderUri);
+
+        expect(service.takePendingLaunchUri(), 'https://example.com/file.zip');
       });
     });
   });

@@ -13,35 +13,104 @@ class ProtocolIntegrationService with Loggable {
       ProtocolIntegrationService._internal();
   static const MethodChannel _channel = MethodChannel(kProtocolChannelName);
 
-  String? _pendingLaunchUri;
+  final List<String> _pendingLaunchUris = <String>[];
+
+  /// Bumped whenever an external launch URI is queued. The download page
+  /// listens so a link that arrives after startup still opens the dialog.
+  final ValueNotifier<int> launchRequestVersion = ValueNotifier<int>(0);
 
   factory ProtocolIntegrationService() {
     return _instance;
   }
 
-  ProtocolIntegrationService._internal();
+  ProtocolIntegrationService._internal() {
+    _channel.setMethodCallHandler(_handleMethodCall);
+  }
 
-  bool get isSupported => !kIsWeb && Platform.isWindows;
-  bool get hasPendingLaunchUri => _pendingLaunchUri != null;
+  static bool get platformSupportsProtocolHandling =>
+      !kIsWeb && (Platform.isWindows || Platform.isMacOS || Platform.isLinux);
 
-  void captureInitialArguments(List<String> args) {
-    if (_pendingLaunchUri != null) {
+  /// Whether the running platform can take over the default-client role for
+  /// supported schemes. On Windows this writes per-user registry keys; on
+  /// macOS registering the schemes in Info.plist is enough for LaunchServices
+  /// to offer Setsuna as the handler.
+  bool get isSupported => !kIsWeb && (Platform.isWindows || Platform.isMacOS);
+  bool get hasPendingLaunchUri => _pendingLaunchUris.isNotEmpty;
+
+  /// Queued launch URIs without removing them. Used when a secondary process
+  /// hands its arguments to the running instance.
+  List<String> get pendingLaunchUris =>
+      List<String>.unmodifiable(_pendingLaunchUris);
+
+  /// Whether a toggle can programmatically claim or release the default
+  /// handler role on this platform. Windows can; macOS hands that decision
+  /// to LaunchServices, so toggles are informational there.
+  static bool get supportsProgrammaticRegistration =>
+      !kIsWeb && Platform.isWindows;
+
+  Future<void> _handleMethodCall(MethodCall call) async {
+    if (call.method == 'onLaunchUrl') {
+      final uri = normalizeIncomingUri('${call.arguments}');
+      if (uri != null) {
+        i('Received an external launch URI through the protocol channel');
+        _enqueueLaunchUri(uri);
+      } else {
+        w('Ignored an invalid external launch URI from the protocol channel');
+      }
       return;
     }
+    throw MissingPluginException(call.method);
+  }
 
+  void captureInitialArguments(List<String> args) {
     for (final argument in args) {
-      final normalizedUri = normalizeIncomingUri(argument);
-      if (normalizedUri != null) {
-        _pendingLaunchUri = normalizedUri;
-        return;
-      }
+      _enqueueLaunchUri(argument);
     }
   }
 
+  /// Queues a URI that arrived through a secondary process (for example a
+  /// Linux desktop association while Setsuna is already running).
+  void enqueueExternalUri(String rawValue) {
+    _enqueueLaunchUri(rawValue);
+  }
+
   String? takePendingLaunchUri() {
-    final launchUri = _pendingLaunchUri;
-    _pendingLaunchUri = null;
+    if (_pendingLaunchUris.isEmpty) {
+      return null;
+    }
+    final launchUri = _pendingLaunchUris.removeAt(0);
     return launchUri;
+  }
+
+  void _enqueueLaunchUri(String rawValue) {
+    final normalizedUri = normalizeIncomingUri(rawValue);
+    if (normalizedUri == null) {
+      return;
+    }
+    if (_pendingLaunchUris.contains(normalizedUri)) {
+      return;
+    }
+    _pendingLaunchUris.add(normalizedUri);
+    launchRequestVersion.value++;
+  }
+
+  /// Tells the macOS host that the Dart method-call handler is installed, so
+  /// it can release launch URLs it buffered while the engine was starting.
+  Future<void> markProtocolReady() async {
+    if (kIsWeb || !Platform.isMacOS) {
+      return;
+    }
+    try {
+      await _channel.invokeMethod<void>('protocolReady');
+    } on MissingPluginException {
+      w('The macOS protocol readiness handshake is unavailable');
+    } on PlatformException catch (error, stackTrace) {
+      w(
+        'Failed to signal protocol readiness to the macOS host',
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
   }
 
   Future<List<String>> reconcileProtocolPreferences(Settings settings) async {
@@ -70,6 +139,15 @@ class ProtocolIntegrationService with Loggable {
   Future<void> setProtocolEnabled(String scheme, bool enabled) async {
     if (!isSupported) {
       w('Protocol integration is not supported on the current platform');
+      return;
+    }
+    if (!supportsProgrammaticRegistration) {
+      // macOS: LaunchServices owns default-handler selection once the
+      // schemes are registered in Info.plist. Nothing to write here.
+      i(
+        'Protocol preference for ${scheme.toLowerCase()} recorded; the '
+        'system manages default handlers on this platform',
+      );
       return;
     }
 

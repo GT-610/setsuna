@@ -155,6 +155,39 @@ void main() {
     expect(disposed, isTrue);
   });
 
+  test('reacquires the Linux inhibitor after a failed release', () async {
+    final calls = <bool>[];
+    final service = PowerManagementService(
+      isSupported: true,
+      isLinux: true,
+      setLinuxInhibitor: (enabled) async {
+        calls.add(enabled);
+        if (!enabled && calls.length == 2) {
+          throw StateError('close failed');
+        }
+      },
+      disposeLinuxInhibitor: () async {},
+    );
+
+    await service.synchronize(
+      enabled: true,
+      tasks: <DownloadTask>[
+        _task(status: DownloadStatus.active, taskStatus: 'active'),
+      ],
+    );
+    await service.release();
+    // The failed release must not be recorded as applied; enabling again
+    // has to reacquire the inhibitor.
+    await service.synchronize(
+      enabled: true,
+      tasks: <DownloadTask>[
+        _task(status: DownloadStatus.active, taskStatus: 'active'),
+      ],
+    );
+
+    expect(calls, <bool>[true, false, true]);
+  });
+
   test('does not call unsupported platform integrations', () async {
     var called = false;
     messenger.setMockMethodCallHandler(channel, (call) async {
@@ -170,5 +203,69 @@ void main() {
     await service.release();
 
     expect(called, isFalse);
+  });
+
+  test(
+    'processes a newer sleep request after the in-flight one fails',
+    () async {
+      final firstStarted = Completer<void>();
+      final releaseFirst = Completer<void>();
+      final calls = <bool>[];
+      final service = PowerManagementService(
+        channel: channel,
+        isSupported: true,
+        isLinux: false,
+      );
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        calls.add((call.arguments! as Map)['enabled']! as bool);
+        if (calls.length == 1) {
+          firstStarted.complete();
+          await releaseFirst.future;
+          throw PlatformException(code: 'assertion_failed');
+        }
+        return null;
+      });
+
+      final first = service.release();
+      await firstStarted.future;
+      final second = service.synchronize(
+        enabled: true,
+        tasks: <DownloadTask>[
+          _task(status: DownloadStatus.active, taskStatus: 'active'),
+        ],
+      );
+      releaseFirst.complete();
+      await Future.wait(<Future<void>>[first, second]);
+
+      expect(calls, <bool>[false, true]);
+    },
+  );
+
+  test('retries the same inhibitor state after a platform failure', () async {
+    var attempts = 0;
+    final service = PowerManagementService(
+      channel: channel,
+      isSupported: true,
+      isLinux: false,
+    );
+    final activeTasks = <DownloadTask>[
+      _task(status: DownloadStatus.active, taskStatus: 'active'),
+    ];
+
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      attempts++;
+      if (attempts == 1) {
+        throw PlatformException(code: 'assertion_failed');
+      }
+      return null;
+    });
+
+    await service.synchronize(enabled: true, tasks: activeTasks);
+    // The first attempt failed, so the inhibitor is still released.
+    await service.synchronize(enabled: true, tasks: activeTasks);
+    // The unchanged desired state is retried because the failure did not
+    // count as applied.
+    expect(attempts, 2);
+    await service.release();
   });
 }

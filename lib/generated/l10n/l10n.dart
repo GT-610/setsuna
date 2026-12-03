@@ -377,7 +377,7 @@ abstract class AppLocalizations {
   /// No description provided for @setAsDefaultClientTip.
   ///
   /// In en, this message translates to:
-  /// **'Register this app to handle supported download links from Windows.'**
+  /// **'Register this app to handle supported download links from the system.'**
   String get setAsDefaultClientTip;
 
   /// No description provided for @handleMagnetLinks.
@@ -404,10 +404,16 @@ abstract class AppLocalizations {
   /// **'Open thunder:// links with this app.'**
   String get handleThunderLinksTip;
 
+  /// No description provided for @protocolPreferenceSystemManagedTip.
+  ///
+  /// In en, this message translates to:
+  /// **'On this platform the system manages default handlers. After enabling, choose Setsuna once when the system asks, or set it in your desktop environment settings.'**
+  String get protocolPreferenceSystemManagedTip;
+
   /// No description provided for @protocolPreferenceRetryWarning.
   ///
   /// In en, this message translates to:
-  /// **'The preference for {protocol} was saved, but Windows registration failed. The app will retry on next launch.'**
+  /// **'The preference for {protocol} was saved, but system registration failed. The app will retry on next launch.'**
   String protocolPreferenceRetryWarning(Object protocol);
 
   /// No description provided for @protocolReconcileFailed.
@@ -595,6 +601,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'View in-app logs and debug output'**
   String get viewLogsTip;
+
+  /// No description provided for @openLogFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Open log folder'**
+  String get openLogFolder;
+
+  /// No description provided for @openLogFolderTip.
+  ///
+  /// In en, this message translates to:
+  /// **'Reveal rotating log files on disk'**
+  String get openLogFolderTip;
+
+  /// No description provided for @failedToOpenLogFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to open the log folder: {error}'**
+  String failedToOpenLogFolder(Object error);
 
   /// No description provided for @clearLogsConfirm.
   ///

@@ -155,7 +155,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get setAsDefaultClient => '默认客户端';
 
   @override
-  String get setAsDefaultClientTip => '将此应用注册为 Windows 中受支持下载链接的处理程序。';
+  String get setAsDefaultClientTip => '将此应用注册为系统中受支持下载链接的处理程序。';
 
   @override
   String get handleMagnetLinks => '处理 magnet 链接';
@@ -170,8 +170,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get handleThunderLinksTip => '使用此应用打开 thunder:// 链接。';
 
   @override
+  String get protocolPreferenceSystemManagedTip =>
+      '在此平台上默认处理器由系统管理。启用后，系统询问时选择一次 Setsuna，或在桌面环境的设置中指定。';
+
+  @override
   String protocolPreferenceRetryWarning(Object protocol) {
-    return '$protocol 的偏好已保存，但 Windows 注册失败。应用会在下次启动时重试。';
+    return '$protocol 的偏好已保存，但系统注册失败。应用会在下次启动时重试。';
   }
 
   @override
@@ -275,6 +279,17 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get viewLogsTip => '查看应用内日志与调试输出';
+
+  @override
+  String get openLogFolder => '打开日志文件夹';
+
+  @override
+  String get openLogFolderTip => '在系统中查看持久化的日志文件';
+
+  @override
+  String failedToOpenLogFolder(Object error) {
+    return '打开日志文件夹失败：$error';
+  }
 
   @override
   String get clearLogsConfirm => '清除日志？';
