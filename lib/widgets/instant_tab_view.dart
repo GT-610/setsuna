@@ -91,10 +91,6 @@ class _InstantTabViewState extends State<InstantTabView> {
     if (!mounted) {
       return;
     }
-    if (_progress >= 1 && _displayedIndex != _targetIndex) {
-      setState(() => _displayedIndex = _targetIndex);
-      return;
-    }
     if (_progress >= 0.5 && _displayedIndex != _targetIndex) {
       setState(() => _displayedIndex = _targetIndex);
       return;
@@ -121,9 +117,13 @@ class _InstantTabViewState extends State<InstantTabView> {
     // |2t - 1|: 1 -> minOpacity at the swap, back to 1 when settled.
     final dip = (2 * progress - 1).abs();
     final opacity = widget.minOpacity + (1 - widget.minOpacity) * dip;
+    // The slide belongs to the incoming page only. Applying it before the
+    // swap made the outgoing page jump sideways and then drift, which read as
+    // "the tab twitches left" on every switch.
     final phaseIn = ((progress * 2) - 1).clamp(0.0, 1.0);
     final fromRight = _targetIndex >= _startIndex;
-    final offset = (fromRight ? 1 : -1) * widget.slideDistance * (1 - phaseIn);
+    final slide = phaseIn <= 0 ? 0.0 : widget.slideDistance * (1 - phaseIn);
+    final offset = (fromRight ? 1 : -1) * slide;
 
     return ClipRect(
       child: Opacity(

@@ -49,6 +49,11 @@ void main() {
     final earlyOpacity = tester.widget<Opacity>(inView(Opacity)).opacity;
     expect(earlyOpacity, lessThan(1));
     expect(earlyOpacity, greaterThan(0.2));
+    // Before the swap the outgoing page must not move at all.
+    expect(
+      tester.widget<Transform>(inView(Transform)).transform.getTranslation().x,
+      0,
+    );
 
     // Past the midpoint the index has swapped and opacity is on its way back.
     await tester.pump(const Duration(milliseconds: 120));
