@@ -624,4 +624,62 @@ void main() {
       expect(service.taskSummary.speed, 10);
     },
   );
+  _backgroundPollingTests();
+}
+
+void _backgroundPollingTests() {
+  test('hidden idle windows poll at the background cadence', () {
+    final service = DownloadDataService();
+    addTearDown(service.dispose);
+    final start = DateTime(2026, 12, 4, 12);
+
+    service.setWindowVisible(false);
+    expect(service.takeRefreshSlot(start, hasActiveDownloads: false), isTrue);
+    expect(
+      service.takeRefreshSlot(
+        start.add(const Duration(seconds: 1)),
+        hasActiveDownloads: false,
+      ),
+      isFalse,
+    );
+    expect(
+      service.takeRefreshSlot(
+        start.add(const Duration(seconds: 2)),
+        hasActiveDownloads: false,
+      ),
+      isFalse,
+    );
+    expect(
+      service.takeRefreshSlot(
+        start.add(DownloadDataService.backgroundRefreshInterval),
+        hasActiveDownloads: false,
+      ),
+      isTrue,
+    );
+
+    // An active download restores the foreground cadence immediately.
+    expect(
+      service.takeRefreshSlot(
+        start.add(
+          DownloadDataService.backgroundRefreshInterval +
+              const Duration(seconds: 1),
+        ),
+        hasActiveDownloads: true,
+      ),
+      isTrue,
+    );
+
+    // Showing the window also resets the slot.
+    service.setWindowVisible(true);
+    expect(
+      service.takeRefreshSlot(
+        start.add(
+          DownloadDataService.backgroundRefreshInterval +
+              const Duration(seconds: 2),
+        ),
+        hasActiveDownloads: false,
+      ),
+      isTrue,
+    );
+  });
 }

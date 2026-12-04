@@ -114,6 +114,12 @@ class DownloadDataService extends ChangeNotifier with Loggable {
 
   final int _refreshInterval = 1000;
 
+  /// Idle, hidden windows poll less often; any active download keeps the
+  /// foreground cadence so speeds and progress stay live.
+  static const Duration backgroundRefreshInterval = Duration(seconds: 4);
+  bool _windowVisible = true;
+  DateTime? _lastRefreshSlotAt;
+
   final Map<String, Aria2RpcClient> _clientCache = {};
   final Map<String, StreamSubscription<String>> _notificationSubscriptions = {};
   List<Aria2Instance> Function()? _connectedInstancesProvider;
@@ -260,6 +266,32 @@ class DownloadDataService extends ChangeNotifier with Loggable {
         unawaited(client.close());
       }
     }
+  }
+
+  /// Tracks whether the main window is on screen. A hidden window with no
+  /// active downloads polls at [backgroundRefreshInterval].
+  void setWindowVisible(bool visible) {
+    if (_windowVisible == visible) {
+      return;
+    }
+    _windowVisible = visible;
+    if (visible) {
+      // Resume the foreground cadence right away.
+      _lastRefreshSlotAt = null;
+    }
+  }
+
+  @visibleForTesting
+  bool takeRefreshSlot(DateTime now, {required bool hasActiveDownloads}) {
+    final interval = !_windowVisible && !hasActiveDownloads
+        ? backgroundRefreshInterval
+        : Duration(milliseconds: _refreshInterval);
+    final last = _lastRefreshSlotAt;
+    if (last != null && now.difference(last) < interval) {
+      return false;
+    }
+    _lastRefreshSlotAt = now;
+    return true;
   }
 
   Timer? startPeriodicRefresh(
@@ -734,11 +766,21 @@ class DownloadDataService extends ChangeNotifier with Loggable {
       _refreshTimer = Timer.periodic(Duration(milliseconds: _refreshInterval), (
         timer,
       ) {
-        if (timer.isActive) {
-          final latestConnectedInstances =
-              _connectedInstancesProvider?.call() ?? const [];
-          unawaited(refreshTasks(latestConnectedInstances));
+        if (!timer.isActive) {
+          return;
         }
+        final latestConnectedInstances =
+            _connectedInstancesProvider?.call() ?? const [];
+        final hasActiveDownloads =
+            latestConnectedInstances.isNotEmpty &&
+            tasks.any((task) => task.status == DownloadStatus.active);
+        if (!takeRefreshSlot(
+          DateTime.now(),
+          hasActiveDownloads: hasActiveDownloads,
+        )) {
+          return;
+        }
+        unawaited(refreshTasks(latestConnectedInstances));
       });
     }
   }

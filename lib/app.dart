@@ -863,8 +863,19 @@ class _MainWindowState extends State<MainWindow> with WindowListener, Loggable {
   }
 
   @override
+  void onWindowMinimize() {
+    _downloadDataService?.setWindowVisible(false);
+  }
+
+  @override
+  void onWindowRestore() {
+    _downloadDataService?.setWindowVisible(true);
+  }
+
+  @override
   void onWindowEvent(String eventName) {
     if (eventName == 'hide' || eventName == 'show') {
+      _downloadDataService?.setWindowVisible(eventName == 'show');
       unawaited(_handleTrayStateChanged());
     }
   }
