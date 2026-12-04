@@ -137,13 +137,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Disable system tray integration entirely. Closing the main window exits the app.';
 
   @override
-  String get autoHideWindow => 'Auto hide window';
-
-  @override
-  String get autoHideWindowTip =>
-      'Hide the main window automatically when it loses focus';
-
-  @override
   String get showTraySpeed => 'Show tray speed';
 
   @override
@@ -1483,15 +1476,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get seedTimeMinutes => 'Seed time (minutes)';
 
   @override
-  String get trackerSource => 'Tracker source';
-
-  @override
-  String get syncTrackerList => 'Sync tracker list';
-
-  @override
-  String get autoSyncTracker => 'Auto sync tracker list';
-
-  @override
   String get btTrackerServers => 'Tracker servers';
 
   @override
@@ -1619,15 +1603,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String sessionRecordResetFailedWithError(Object error) {
     return 'Failed to reset the session record: $error';
-  }
-
-  @override
-  String get trackerSyncSuccess =>
-      'Tracker list synced into the draft settings';
-
-  @override
-  String trackerSyncFailed(Object error) {
-    return 'Failed to sync tracker list: $error';
   }
 
   @override
@@ -1759,32 +1734,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get clipboardMonitorSchemeRequired =>
       'Keep at least one clipboard link type enabled.';
-
-  @override
-  String get fileCategoriesTitle => 'Download categories';
-
-  @override
-  String get fileCategoriesEmptyHint =>
-      'No category rules yet. Add rules to route downloads like *.mp4 into a Videos subdirectory.';
-
-  @override
-  String get fileCategoriesMaxHint => 'Maximum of 20 category rules reached.';
-
-  @override
-  String get fileCategoryAddRule => 'Add rule';
-
-  @override
-  String get fileCategoryExtensionsLabel => 'Extensions (e.g. mp4, mkv)';
-
-  @override
-  String get fileCategorySubdirLabel => 'Subdirectory';
-
-  @override
-  String get fileCategoryInvalidRule =>
-      'Enter at least one valid extension and a safe subdirectory.';
-
-  @override
-  String get fileCategoryRouting => 'Route downloads into category folders';
 
   @override
   String get checkForUpdates => 'Check for updates';

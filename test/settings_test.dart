@@ -74,7 +74,6 @@ void main() {
       });
 
       test('has expected default UI settings', () {
-        expect(settings.autoHideWindow, isFalse);
         expect(settings.showTraySpeed, isTrue);
         expect(settings.taskNotification, isTrue);
         expect(settings.skipDeleteConfirm, isFalse);
@@ -83,8 +82,6 @@ void main() {
         expect(settings.showProgressBar, isTrue);
         expect(settings.keepAwake, isFalse);
         expect(settings.shutdownWhenComplete, isFalse);
-        expect(settings.fileCategoryRoutingEnabled, isFalse);
-        expect(settings.fileCategoryRules, isEmpty);
         expect(settings.lastUpdateCheckTimestamp, 0);
         expect(settings.clipboardMonitorEnabled, isFalse);
         expect(settings.clipboardMonitorSchemes, 0xF);
@@ -93,15 +90,6 @@ void main() {
       test('has expected default file settings', () {
         expect(settings.autoFileRenaming, isTrue);
         expect(settings.allowOverwrite, isFalse);
-      });
-
-      test('has expected default tracker settings', () {
-        expect(settings.autoSyncTracker, isTrue);
-        expect(settings.lastSyncTrackerTime, 0);
-        expect(
-          settings.trackerSource,
-          'https://fastly.jsdelivr.net/gh/ngosang/trackerslist/trackers_best_ip.txt',
-        );
       });
 
       test('isLoaded is false before loadSettings', () {
@@ -253,7 +241,6 @@ void main() {
             'seedTime': 30.0,
             'btTracker': 'udp://one\n udp://two',
             'dhtListenPort': '70000',
-            'trackerSource': '',
             'userAgent': '',
           });
           final settings = Settings(repository: repository);
@@ -292,7 +279,6 @@ void main() {
           'autoStart': false,
           'minimizeToTray': true,
           'runMode': 'tray',
-          'autoHideWindow': false,
           'showTraySpeed': true,
           'taskNotification': true,
           'protocolMagnetEnabled': false,
@@ -332,10 +318,6 @@ void main() {
           'enableUpnp': true,
           'sessionPath': '',
           'logPath': '',
-          'autoSyncTracker': true,
-          'lastSyncTrackerTime': 0,
-          'trackerSource':
-              'https://fastly.jsdelivr.net/gh/ngosang/trackerslist/trackers_best_ip.txt',
           'autoFileRenaming': true,
           'allowOverwrite': false,
           'userAgent':
@@ -437,10 +419,6 @@ void main() {
       test('reset restores all persisted automation preferences', () async {
         final repository = MemorySettingsRepository(<String, dynamic>{
           'shutdownWhenComplete': true,
-          'fileCategoryRoutingEnabled': true,
-          'fileCategoryRulesJson':
-              '["{\\"extensions\\":[\\"zip\\"],'
-              '\\"subdirectory\\":\\"Archives\\"}"]',
           'lastUpdateCheckTimestamp': 123,
           'clipboardMonitorEnabled': true,
           'clipboardMonitorSchemes': 0x04,
@@ -456,8 +434,6 @@ void main() {
         await settings.resetToDefaults();
 
         expect(settings.shutdownWhenComplete, isFalse);
-        expect(settings.fileCategoryRoutingEnabled, isFalse);
-        expect(settings.fileCategoryRules, isEmpty);
         expect(settings.lastUpdateCheckTimestamp, 0);
         expect(settings.clipboardMonitorEnabled, isFalse);
         expect(settings.clipboardMonitorSchemes, 0xF);

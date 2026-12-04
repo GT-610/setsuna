@@ -1,16 +1,18 @@
-import 'dart:convert';
-
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:path/path.dart' as p;
 
 import '../utils/default_download_directory.dart';
-import '../utils/file_category.dart';
 import '../utils/logging.dart';
 import '../utils/speed_schedule.dart';
 import '../repositories/settings_repository.dart';
 
 enum AppRunMode { standard, tray, hideTray }
+
+const String _defaultUserAgent =
+    'Mozilla/5.0 (Windows NT 10.0; Win64; x64) '
+    'AppleWebKit/537.36 (KHTML, like Gecko) '
+    'Chrome/120.0.0.0 Safari/537.36';
 
 class Settings extends ChangeNotifier with Loggable {
   Settings({SettingsRepository? repository})
@@ -31,17 +33,8 @@ class Settings extends ChangeNotifier with Loggable {
     super.dispose();
   }
 
-  static const String _defaultTrackerSource =
-      'https://fastly.jsdelivr.net/gh/ngosang/trackerslist/trackers_best_ip.txt';
-  static const String _defaultUserAgent =
-      'Mozilla/5.0 (Windows NT 10.0; Win64; x64) '
-      'AppleWebKit/537.36 (KHTML, like Gecko) '
-      'Chrome/120.0.0.0 Safari/537.36';
-
-  // Global settings
   bool _autoStart = false; // Auto-run on system startup
   AppRunMode _runMode = AppRunMode.tray; // Desktop shell mode
-  bool _autoHideWindow = false; // Hide window when it loses focus
   bool _showTraySpeed = true; // Show download speed in tray tooltip
   bool _taskNotification = true; // Show task completion/failure notifications
   bool _protocolMagnetEnabled = false; // Handle magnet:// links
@@ -53,10 +46,6 @@ class Settings extends ChangeNotifier with Loggable {
   bool _showProgressBar = true; // Show progress bars in task list
   bool _keepAwake = false; // Prevent idle sleep while downloads are active
   bool _shutdownWhenComplete = false; // Shut down after downloads finish
-  bool _fileCategoryRoutingEnabled =
-      false; // Route URIs into category subdirectories
-  String _fileCategoryRulesJson =
-      '[]'; // JSON array of encoded FileCategoryRule entries
   int _lastUpdateCheckTimestamp = 0; // Millis since epoch of last update check
   bool _clipboardMonitorEnabled =
       false; // Watch the clipboard for downloadable URIs
@@ -114,9 +103,6 @@ class Settings extends ChangeNotifier with Loggable {
   bool _enableUpnp = true; // Enable UPnP/NAT-PMP port mapping
   String _sessionPath = ''; // Custom aria2 session file path
   String _logPath = ''; // Custom aria2 log file path
-  bool _autoSyncTracker = true; // Auto sync tracker list
-  int _lastSyncTrackerTime = 0; // Last successful tracker sync time
-  String _trackerSource = _defaultTrackerSource; // Selected tracker source
   bool _autoFileRenaming = true; // Auto rename files
   bool _allowOverwrite = false; // Allow overwrite
   String _userAgent = _defaultUserAgent; // User agent
@@ -128,7 +114,6 @@ class Settings extends ChangeNotifier with Loggable {
   void _assignDefaultSettings({required String defaultDownloadDir}) {
     _autoStart = false;
     _runMode = AppRunMode.tray;
-    _autoHideWindow = false;
     _showTraySpeed = true;
     _taskNotification = true;
     _protocolMagnetEnabled = false;
@@ -139,8 +124,6 @@ class Settings extends ChangeNotifier with Loggable {
     _showProgressBar = true;
     _keepAwake = false;
     _shutdownWhenComplete = false;
-    _fileCategoryRoutingEnabled = false;
-    _fileCategoryRulesJson = '[]';
     _lastUpdateCheckTimestamp = 0;
     _clipboardMonitorEnabled = false;
     _clipboardMonitorSchemes = 0xF;
@@ -190,9 +173,6 @@ class Settings extends ChangeNotifier with Loggable {
     _enableUpnp = true;
     _sessionPath = '';
     _logPath = '';
-    _autoSyncTracker = true;
-    _lastSyncTrackerTime = 0;
-    _trackerSource = _defaultTrackerSource;
     _autoFileRenaming = true;
     _allowOverwrite = false;
     _userAgent = _defaultUserAgent;
@@ -210,7 +190,6 @@ class Settings extends ChangeNotifier with Loggable {
   // Getters
   bool get autoStart => _autoStart;
   AppRunMode get runMode => _runMode;
-  bool get autoHideWindow => _autoHideWindow;
   bool get showTraySpeed => _showTraySpeed;
   bool get taskNotification => _taskNotification;
   bool get protocolMagnetEnabled => _protocolMagnetEnabled;
@@ -221,33 +200,7 @@ class Settings extends ChangeNotifier with Loggable {
   bool get showProgressBar => _showProgressBar;
   bool get keepAwake => _keepAwake;
   bool get shutdownWhenComplete => _shutdownWhenComplete;
-  bool get fileCategoryRoutingEnabled => _fileCategoryRoutingEnabled;
   int get lastUpdateCheckTimestamp => _lastUpdateCheckTimestamp;
-
-  /// Parsed file-category rules (invalid entries dropped).
-  List<FileCategoryRule> get fileCategoryRules {
-    final Object? decoded;
-    try {
-      decoded = jsonDecode(_fileCategoryRulesJson);
-    } catch (error, stackTrace) {
-      w(
-        'Failed to decode saved file-category rules',
-        error: error,
-        stackTrace: stackTrace,
-      );
-      return const [];
-    }
-    if (decoded is! List) {
-      w('Ignored file-category rules because the saved value is not a list');
-      return const [];
-    }
-    final rawRules = decoded.map((entry) => '$entry').toList(growable: false);
-    final rules = parseFileCategoryRules(rawRules);
-    if (rules.length != rawRules.take(maxFileCategoryRules).length) {
-      w('Ignored one or more invalid saved file-category rules');
-    }
-    return rules;
-  }
 
   bool get clipboardMonitorEnabled => _clipboardMonitorEnabled;
   int get clipboardMonitorSchemes => _clipboardMonitorSchemes;
@@ -327,9 +280,6 @@ class Settings extends ChangeNotifier with Loggable {
   bool get enableUpnp => _enableUpnp;
   String get sessionPath => _sessionPath;
   String get logPath => _logPath;
-  bool get autoSyncTracker => _autoSyncTracker;
-  int get lastSyncTrackerTime => _lastSyncTrackerTime;
-  String get trackerSource => _trackerSource;
   bool get autoFileRenaming => _autoFileRenaming;
   bool get allowOverwrite => _allowOverwrite;
   String get userAgent => _userAgent;
@@ -527,7 +477,6 @@ class Settings extends ChangeNotifier with Loggable {
             needsSave = true;
           }
         }
-        _autoHideWindow = readBool('autoHideWindow', false);
         _showTraySpeed = readBool('showTraySpeed', true);
         _taskNotification = readBool('taskNotification', true);
         _protocolMagnetEnabled = readBool('protocolMagnetEnabled', false);
@@ -538,11 +487,6 @@ class Settings extends ChangeNotifier with Loggable {
         _showProgressBar = readBool('showProgressBar', true);
         _keepAwake = readBool('keepAwake', false);
         _shutdownWhenComplete = readBool('shutdownWhenComplete', false);
-        _fileCategoryRoutingEnabled = readBool(
-          'fileCategoryRoutingEnabled',
-          false,
-        );
-        _fileCategoryRulesJson = readString('fileCategoryRulesJson', '[]');
         _lastUpdateCheckTimestamp = readInt(
           'lastUpdateCheckTimestamp',
           0,
@@ -699,13 +643,6 @@ class Settings extends ChangeNotifier with Loggable {
         _enableUpnp = readBool('enableUpnp', true);
         _sessionPath = readString('sessionPath', '');
         _logPath = readString('logPath', '');
-        _autoSyncTracker = readBool('autoSyncTracker', true);
-        _lastSyncTrackerTime = readInt('lastSyncTrackerTime', 0, min: 0);
-        _trackerSource = readString(
-          'trackerSource',
-          _defaultTrackerSource,
-          allowEmpty: false,
-        );
         _autoFileRenaming = readBool('autoFileRenaming', true);
         _allowOverwrite = readBool('allowOverwrite', false);
         _userAgent = readString(
@@ -766,7 +703,6 @@ class Settings extends ChangeNotifier with Loggable {
       final settingsMap = {
         'autoStart': _autoStart,
         'runMode': _runMode.name,
-        'autoHideWindow': _autoHideWindow,
         'showTraySpeed': _showTraySpeed,
         'taskNotification': _taskNotification,
         'protocolMagnetEnabled': _protocolMagnetEnabled,
@@ -777,8 +713,6 @@ class Settings extends ChangeNotifier with Loggable {
         'showProgressBar': _showProgressBar,
         'keepAwake': _keepAwake,
         'shutdownWhenComplete': _shutdownWhenComplete,
-        'fileCategoryRoutingEnabled': _fileCategoryRoutingEnabled,
-        'fileCategoryRulesJson': _fileCategoryRulesJson,
         'lastUpdateCheckTimestamp': _lastUpdateCheckTimestamp,
         'clipboardMonitorEnabled': _clipboardMonitorEnabled,
         'clipboardMonitorSchemes': _clipboardMonitorSchemes,
@@ -828,9 +762,6 @@ class Settings extends ChangeNotifier with Loggable {
         'enableUpnp': _enableUpnp,
         'sessionPath': _sessionPath,
         'logPath': _logPath,
-        'autoSyncTracker': _autoSyncTracker,
-        'lastSyncTrackerTime': _lastSyncTrackerTime,
-        'trackerSource': _trackerSource,
         'autoFileRenaming': _autoFileRenaming,
         'allowOverwrite': _allowOverwrite,
         'userAgent': _userAgent,
@@ -963,12 +894,6 @@ class Settings extends ChangeNotifier with Loggable {
     await _saveAllSettings();
   }
 
-  Future<void> setAutoHideWindow(bool value) async {
-    _autoHideWindow = value;
-    notifyListeners();
-    await _saveAllSettings();
-  }
-
   Future<void> setShowTraySpeed(bool value) async {
     _showTraySpeed = value;
     notifyListeners();
@@ -1032,34 +957,6 @@ class Settings extends ChangeNotifier with Loggable {
     await _saveAllSettings();
   }
 
-  Future<void> setFileCategoryRoutingEnabled(bool value) async {
-    if (_fileCategoryRoutingEnabled == value) {
-      return;
-    }
-    _fileCategoryRoutingEnabled = value;
-    notifyListeners();
-    await _saveAllSettings();
-  }
-
-  Future<void> setFileCategoryRules(List<FileCategoryRule> rules) async {
-    final encoded = jsonEncode(
-      rules.take(maxFileCategoryRules).map((rule) => rule.encode()).toList(),
-    );
-    if (_fileCategoryRulesJson == encoded) {
-      return;
-    }
-    final previous = _fileCategoryRulesJson;
-    _fileCategoryRulesJson = encoded;
-    notifyListeners();
-    try {
-      await _saveAllSettings();
-    } catch (_) {
-      _fileCategoryRulesJson = previous;
-      notifyListeners();
-      rethrow;
-    }
-  }
-
   Future<void> setLastUpdateCheckTimestamp(int millisSinceEpoch) async {
     if (_lastUpdateCheckTimestamp == millisSinceEpoch) {
       return;
@@ -1113,18 +1010,6 @@ class Settings extends ChangeNotifier with Loggable {
   }
 
   // Built-in Aria2 instance setters
-  Future<void> setBtTracker(String trackers) async {
-    _btTracker = normalizeBtTracker(trackers);
-    notifyListeners();
-    await _saveAllSettings();
-  }
-
-  Future<void> setLastSyncTrackerTime(int value) async {
-    _lastSyncTrackerTime = value;
-    notifyListeners();
-    await _saveAllSettings();
-  }
-
   Future<void> updateBuiltinInstanceSettings({
     required int rpcListenPort,
     required String rpcSecret,
@@ -1152,9 +1037,6 @@ class Settings extends ChangeNotifier with Loggable {
     required bool enableUpnp,
     required String sessionPath,
     required String logPath,
-    required bool autoSyncTracker,
-    required int lastSyncTrackerTime,
-    required String trackerSource,
     required bool autoFileRenaming,
     required bool allowOverwrite,
     required String userAgent,
@@ -1185,9 +1067,6 @@ class Settings extends ChangeNotifier with Loggable {
     _enableUpnp = enableUpnp;
     _sessionPath = sessionPath;
     _logPath = logPath;
-    _autoSyncTracker = autoSyncTracker;
-    _lastSyncTrackerTime = lastSyncTrackerTime;
-    _trackerSource = trackerSource;
     _autoFileRenaming = autoFileRenaming;
     _allowOverwrite = allowOverwrite;
     _userAgent = userAgent;

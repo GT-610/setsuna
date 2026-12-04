@@ -4,7 +4,6 @@ import 'dart:io';
 import 'package:desktop_drop/desktop_drop.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:path/path.dart' as p;
 import 'package:provider/provider.dart';
 
 import '../../generated/l10n/l10n.dart';
@@ -13,7 +12,6 @@ import '../../services/aria2_rpc_client.dart';
 import '../../services/download_data_service.dart';
 import '../../services/instance_manager.dart';
 import '../../services/protocol_integration_service.dart';
-import '../../utils/file_category.dart' show categorySubdirForUris;
 import '../../utils/logging.dart';
 import 'components/add_task_dialog.dart';
 import 'components/magnet_file_select_flow.dart';
@@ -1093,20 +1091,6 @@ class DownloadPageState extends State<DownloadPage>
                   final options = <String, dynamic>{...taskOptions};
                   if (downloadDir.trim().isNotEmpty) {
                     options['dir'] = downloadDir.trim();
-                    if (taskType == 'uri' &&
-                        settings.fileCategoryRoutingEnabled) {
-                      final subdir = categorySubdirForUris(
-                        uri,
-                        settings.fileCategoryRules,
-                      );
-                      if (subdir != null) {
-                        final base = '${options['dir']}';
-                        final pathContext = base.contains('\\')
-                            ? p.Context(style: p.Style.windows)
-                            : p.Context(style: p.Style.posix);
-                        options['dir'] = pathContext.join(base, subdir);
-                      }
-                    }
                   }
 
                   switch (taskType) {

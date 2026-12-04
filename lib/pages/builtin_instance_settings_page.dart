@@ -12,7 +12,6 @@ import '../models/settings.dart';
 import '../services/builtin_instance_service.dart';
 import '../services/instance_manager.dart';
 import '../services/settings_service.dart';
-import '../services/tracker_sync_service.dart';
 import '../utils/logging.dart';
 import '../widgets/sized_loading.dart';
 import '../widgets/synced_tab_controller.dart';
@@ -83,8 +82,6 @@ class _BuiltinInstanceSettingsPageState
   late bool _enableUpnp;
   late String _sessionPath;
   late String _logPath;
-  late bool _autoSyncTracker;
-  late String _trackerSource;
   late bool _autoFileRenaming;
   late bool _allowOverwrite;
   late String _userAgent;
@@ -156,13 +153,6 @@ class _BuiltinInstanceSettingsPageState
     _enableUpnp = settings.enableUpnp;
     _sessionPath = settings.sessionPath;
     _logPath = settings.logPath;
-    _autoSyncTracker = settings.autoSyncTracker;
-    _trackerSource =
-        TrackerSyncService.sourceOptions.any(
-          (option) => option.url == settings.trackerSource,
-        )
-        ? settings.trackerSource
-        : TrackerSyncService.sourceOptions.first.url;
     _autoFileRenaming = settings.autoFileRenaming;
     _allowOverwrite = settings.allowOverwrite;
     _userAgent = settings.userAgent;
@@ -510,12 +500,6 @@ class _BuiltinInstanceSettingsPageState
               helperText: l10n.btListenPortTip,
               controller: _btListenPortController,
             ),
-            _buildTrackerSourceSetting(theme),
-            _buildSwitchSetting(l10n.autoSyncTracker, _autoSyncTracker, (
-              value,
-            ) {
-              _updateDraft(() => _autoSyncTracker = value);
-            }),
             TrackerListSetting(
               title: l10n.btTrackerServers,
               controller: _trackerServersController,
@@ -708,9 +692,6 @@ class _BuiltinInstanceSettingsPageState
       enableUpnp: _enableUpnp,
       sessionPath: _sessionPath,
       logPath: _logPath,
-      autoSyncTracker: _autoSyncTracker,
-      lastSyncTrackerTime: settings.lastSyncTrackerTime,
-      trackerSource: _trackerSource,
       autoFileRenaming: _autoFileRenaming,
       allowOverwrite: _allowOverwrite,
       userAgent: _userAgent,
@@ -754,58 +735,6 @@ class _BuiltinInstanceSettingsPageState
         onPressed: onPressed,
         style: OutlinedButton.styleFrom(foregroundColor: colorScheme.error),
         child: Text(actionLabel),
-      ),
-      contentPadding: SettingsPageHelpers.kSettingTilePadding,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.zero),
-    );
-  }
-
-  Widget _buildTrackerSourceSetting(ThemeData theme) {
-    final colorScheme = theme.colorScheme;
-    return ListTile(
-      title: Text(
-        AppLocalizations.of(context)!.trackerSource,
-        style: _settingTitleStyle(theme),
-      ),
-      subtitle: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const SizedBox(height: 8),
-          DropdownButtonFormField<String>(
-            initialValue: _trackerSource,
-            decoration: InputDecoration(
-              isDense: true,
-              filled: true,
-              fillColor: colorScheme.surfaceContainerHighest,
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(8),
-              ),
-            ),
-            items: TrackerSyncService.sourceOptions
-                .map(
-                  (option) => DropdownMenuItem<String>(
-                    value: option.url,
-                    child: Text(option.label, style: _settingBodyStyle(theme)),
-                  ),
-                )
-                .toList(),
-            onChanged: (value) {
-              if (value == null) {
-                return;
-              }
-              _updateDraft(() => _trackerSource = value);
-            },
-          ),
-          const SizedBox(height: 8),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: OutlinedButton.icon(
-              onPressed: _isBusy ? null : _syncTrackerList,
-              icon: const Icon(Icons.sync),
-              label: Text(AppLocalizations.of(context)!.syncTrackerList),
-            ),
-          ),
-        ],
       ),
       contentPadding: SettingsPageHelpers.kSettingTilePadding,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.zero),
@@ -984,32 +913,6 @@ class _BuiltinInstanceSettingsPageState
     } catch (error, stackTrace) {
       _logger.e('Failed to copy RPC secret', stackTrace: stackTrace);
       _showSettingsSnackBar(l10n.rpcSecretCopyFailed);
-    }
-  }
-
-  Future<void> _syncTrackerList() async {
-    final l10n = AppLocalizations.of(context)!;
-    try {
-      final tracker = await TrackerSyncService().fetchTrackerList(
-        _trackerSource,
-      );
-      if (!mounted) {
-        return;
-      }
-
-      setState(() {
-        _btTracker = tracker;
-        _trackerServersController.text = tracker;
-        _hasChanges = true;
-      });
-
-      _showSettingsSnackBar(l10n.trackerSyncSuccess);
-    } catch (e) {
-      _showSettingsSnackBar(
-        l10n.trackerSyncFailed('$e'),
-        backgroundColor: Colors.red,
-        duration: const Duration(seconds: 3),
-      );
     }
   }
 

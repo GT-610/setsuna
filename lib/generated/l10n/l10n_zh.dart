@@ -131,12 +131,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get runModeHideTrayTip => '完全禁用系统托盘集成。关闭主窗口时直接退出应用。';
 
   @override
-  String get autoHideWindow => '自动隐藏窗口';
-
-  @override
-  String get autoHideWindowTip => '主窗口失去焦点时自动隐藏到托盘';
-
-  @override
   String get showTraySpeed => '显示托盘速度';
 
   @override
@@ -1430,15 +1424,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get seedTimeMinutes => '做种时间 (分钟)';
 
   @override
-  String get trackerSource => 'Tracker 来源';
-
-  @override
-  String get syncTrackerList => '同步 Tracker 列表';
-
-  @override
-  String get autoSyncTracker => '自动同步 Tracker 列表';
-
-  @override
   String get btTrackerServers => 'Tracker 服务器';
 
   @override
@@ -1552,14 +1537,6 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String sessionRecordResetFailedWithError(Object error) {
     return '重置 Session 记录失败: $error';
-  }
-
-  @override
-  String get trackerSyncSuccess => 'Tracker 列表已同步到当前草稿设置';
-
-  @override
-  String trackerSyncFailed(Object error) {
-    return '同步 Tracker 列表失败: $error';
   }
 
   @override
@@ -1684,31 +1661,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get clipboardMonitorSchemeRequired => '请至少保留一种剪贴板链接类型。';
-
-  @override
-  String get fileCategoriesTitle => '下载分类目录';
-
-  @override
-  String get fileCategoriesEmptyHint =>
-      '暂无分类规则。添加规则后可将 *.mp4 等下载自动归入 Videos 等子目录。';
-
-  @override
-  String get fileCategoriesMaxHint => '最多支持 20 条分类规则。';
-
-  @override
-  String get fileCategoryAddRule => '添加规则';
-
-  @override
-  String get fileCategoryExtensionsLabel => '扩展名（如 mp4, mkv）';
-
-  @override
-  String get fileCategorySubdirLabel => '子目录';
-
-  @override
-  String get fileCategoryInvalidRule => '请输入至少一个有效扩展名和安全的子目录。';
-
-  @override
-  String get fileCategoryRouting => '按类型将下载归类到子目录';
 
   @override
   String get checkForUpdates => '检查更新';

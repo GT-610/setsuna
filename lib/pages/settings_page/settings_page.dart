@@ -17,7 +17,6 @@ import '../../widgets/app_card.dart';
 import '../../widgets/section_title.dart';
 import '../../widgets/sized_loading.dart';
 import '../../widgets/synced_tab_controller.dart';
-import '../components/file_category_editor_dialog.dart';
 import './components/appearance_dialog.dart';
 import './components/speed_limit_card.dart';
 
@@ -262,16 +261,6 @@ class _SettingsPageState extends State<SettingsPage>
           onChanged: (value) => settings.setShutdownWhenComplete(value),
         ),
         _buildSwitchTile(
-          title: l10n.fileCategoryRouting,
-          value: settings.fileCategoryRoutingEnabled,
-          onChanged: (value) => settings.setFileCategoryRoutingEnabled(value),
-        ),
-        _buildTextCardTile(
-          title: l10n.fileCategoriesTitle,
-          trailing: const Icon(Icons.chevron_right),
-          onTap: () => showFileCategoryEditorDialog(context, settings),
-        ),
-        _buildSwitchTile(
           title: l10n.clipboardMonitorEnabled,
           subtitle: l10n.clipboardMonitorEnabledTip,
           value: settings.clipboardMonitorEnabled,
@@ -410,13 +399,6 @@ class _SettingsPageState extends State<SettingsPage>
               ],
             ),
           ),
-        ),
-        _buildSwitchTile(
-          title: l10n.autoHideWindow,
-          subtitle: l10n.autoHideWindowTip,
-          value: settings.autoHideWindow,
-          enabled: settings.runMode != AppRunMode.hideTray,
-          onChanged: (value) => settings.setAutoHideWindow(value),
         ),
         _buildSwitchTile(
           title: l10n.showTraySpeed,

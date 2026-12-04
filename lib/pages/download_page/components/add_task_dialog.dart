@@ -8,7 +8,6 @@ import 'package:flutter/services.dart';
 
 import '../../../generated/l10n/l10n.dart';
 import '../../../models/aria2_instance.dart';
-import '../../../services/auto_hide_window_service.dart';
 import '../../../services/protocol_integration_service.dart';
 import '../../../utils/logging.dart';
 import '../../../widgets/synced_tab_controller.dart';
@@ -289,12 +288,10 @@ class _AddTaskDialogState extends State<AddTaskDialog>
 
   Future<void> _selectTorrentFile() async {
     try {
-      final result = await AutoHideWindowService().runWithSuppressedAutoHide(
-        () => FilePicker.platform.pickFiles(
-          type: FileType.custom,
-          allowedExtensions: ['torrent'],
-          dialogTitle: 'Select torrent file',
-        ),
+      final result = await FilePicker.platform.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: ['torrent'],
+        dialogTitle: 'Select torrent file',
       );
 
       if (result != null) {
@@ -309,12 +306,10 @@ class _AddTaskDialogState extends State<AddTaskDialog>
 
   Future<void> _selectMetalinkFile() async {
     try {
-      final result = await AutoHideWindowService().runWithSuppressedAutoHide(
-        () => FilePicker.platform.pickFiles(
-          type: FileType.custom,
-          allowedExtensions: ['metalink', 'meta4'],
-          dialogTitle: 'Select metalink file',
-        ),
+      final result = await FilePicker.platform.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: ['metalink', 'meta4'],
+        dialogTitle: 'Select metalink file',
       );
 
       if (result != null) {

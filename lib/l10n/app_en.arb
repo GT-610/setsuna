@@ -38,8 +38,6 @@
   "runModeTrayTip": "Keep the app available in the system tray. Closing the main window hides it to the tray.",
   "runModeHideTray": "Hide tray",
   "runModeHideTrayTip": "Disable system tray integration entirely. Closing the main window exits the app.",
-  "autoHideWindow": "Auto hide window",
-  "autoHideWindowTip": "Hide the main window automatically when it loses focus",
   "showTraySpeed": "Show tray speed",
   "showTraySpeedTip": "Display total download speed in the tray tooltip",
   "taskNotification": "Task notifications",
@@ -528,9 +526,6 @@
   "keepSeedingAfterCompletion": "Keep seeding after completion",
   "seedRatio": "Seed ratio",
   "seedTimeMinutes": "Seed time (minutes)",
-  "trackerSource": "Tracker source",
-  "syncTrackerList": "Sync tracker list",
-  "autoSyncTracker": "Auto sync tracker list",
   "btTrackerServers": "Tracker servers",
   "btTrackerServersTip": "Tracker servers, one per line or separated by commas",
   "exampleProxy": "Example: http://proxy:port",
@@ -573,13 +568,6 @@
   "sessionRecordResetReconnectFailed": "Session record was reset, but reconnecting the built-in instance failed",
   "sessionRecordResetFailedWithError": "Failed to reset the session record: {error}",
   "@sessionRecordResetFailedWithError": {
-    "placeholders": {
-      "error": {}
-    }
-  },
-  "trackerSyncSuccess": "Tracker list synced into the draft settings",
-  "trackerSyncFailed": "Failed to sync tracker list: {error}",
-  "@trackerSyncFailed": {
     "placeholders": {
       "error": {}
     }
@@ -638,14 +626,6 @@
   "clipboardMonitorEnabled": "Watch clipboard for download links",
   "clipboardMonitorEnabledTip": "Opens the add-task dialog when a supported link is copied.",
   "clipboardMonitorSchemeRequired": "Keep at least one clipboard link type enabled.",
-  "fileCategoriesTitle": "Download categories",
-  "fileCategoriesEmptyHint": "No category rules yet. Add rules to route downloads like *.mp4 into a Videos subdirectory.",
-  "fileCategoriesMaxHint": "Maximum of 20 category rules reached.",
-  "fileCategoryAddRule": "Add rule",
-  "fileCategoryExtensionsLabel": "Extensions (e.g. mp4, mkv)",
-  "fileCategorySubdirLabel": "Subdirectory",
-  "fileCategoryInvalidRule": "Enter at least one valid extension and a safe subdirectory.",
-  "fileCategoryRouting": "Route downloads into category folders",
   "checkForUpdates": "Check for updates",
   "updateAvailableTitle": "Update available",
   "updateAvailableMessage": "Version {version} is available.",

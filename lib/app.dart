@@ -23,11 +23,9 @@ import 'services/clipboard_monitor_service.dart';
 import 'services/instance_manager.dart';
 import 'services/protocol_integration_service.dart';
 import 'services/settings_service.dart';
-import 'services/auto_hide_window_service.dart';
 import 'services/startup_integration_service.dart';
 import 'services/system_tray_service.dart';
 import 'services/shutdown_service.dart';
-import 'services/tracker_sync_service.dart';
 import 'services/task_bulk_action_service.dart';
 import 'services/update_check_service.dart';
 import 'services/single_instance_service.dart';
@@ -156,7 +154,6 @@ class _HomeWrapperState extends State<_HomeWrapper> with Loggable {
     );
     await instanceManager.initialize();
 
-    unawaited(_syncBuiltinTrackersIfNeeded(settings, instanceManager));
     if (mounted) {
       unawaited(UpdateCheckService().autoCheckIfNeeded(settings, context));
     }
@@ -198,32 +195,6 @@ class _HomeWrapperState extends State<_HomeWrapper> with Loggable {
     }
   }
 
-  Future<void> _syncBuiltinTrackersIfNeeded(
-    Settings settings,
-    InstanceManager instanceManager,
-  ) async {
-    try {
-      if (!mounted) {
-        return;
-      }
-      final builtinInstance = instanceManager.getBuiltinInstance();
-      if (builtinInstance == null) {
-        return;
-      }
-      final downloadDataService = Provider.of<DownloadDataService>(
-        context,
-        listen: false,
-      );
-      await TrackerSyncService().syncBuiltinTrackersIfNeeded(
-        settings,
-        builtinInstance: builtinInstance,
-        rpcClient: downloadDataService.clientFor(builtinInstance),
-      );
-    } catch (e, stackTrace) {
-      w('Automatic tracker sync failed', error: e, stackTrace: stackTrace);
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     if (!_isInitialized) {
@@ -241,16 +212,12 @@ class MainWindow extends StatefulWidget {
 }
 
 class _MainWindowState extends State<MainWindow> with WindowListener, Loggable {
-  static const Duration _autoHideWindowDelay = Duration(milliseconds: 300);
-
   int _selectedIndex = 0;
   final GlobalKey<DownloadPageState> _downloadPageKey =
       GlobalKey<DownloadPageState>();
   DownloadDataService? _downloadDataService;
   InstanceManager? _instanceManager;
   Settings? _settings;
-  Timer? _pendingAutoHideTimer;
-  bool _isWindowBlurred = false;
   bool _isQuitting = false;
   int _shellSettingsGeneration = 0;
   bool _hasShownBuiltinFailureDialog = false;
@@ -328,7 +295,6 @@ class _MainWindowState extends State<MainWindow> with WindowListener, Loggable {
     ClipboardMonitorService.instance.stop();
     unawaited(_desktopProgressService.clear());
     unawaited(_powerManagementService.dispose());
-    _pendingAutoHideTimer?.cancel();
     windowManager.removeListener(this);
     unawaited(_releaseSingleInstance());
     final systemTrayService = SystemTrayService();
@@ -919,42 +885,7 @@ class _MainWindowState extends State<MainWindow> with WindowListener, Loggable {
   }
 
   @override
-  void onWindowBlur() async {
-    final settings = Provider.of<Settings>(context, listen: false);
-    if (!settings.autoHideWindow || settings.runMode == AppRunMode.hideTray) {
-      return;
-    }
-
-    _isWindowBlurred = true;
-    _pendingAutoHideTimer?.cancel();
-    _pendingAutoHideTimer = Timer(_autoHideWindowDelay, () async {
-      if (!_isWindowBlurred) {
-        return;
-      }
-
-      if (!mounted) {
-        return;
-      }
-
-      if (AutoHideWindowService().isSuppressed) {
-        return;
-      }
-
-      final isVisible = await windowManager.isVisible();
-      if (!_isWindowBlurred) {
-        return;
-      }
-
-      if (isVisible) {
-        await windowManager.hide();
-      }
-    });
-  }
-
-  @override
   void onWindowFocus() {
-    _isWindowBlurred = false;
-    _pendingAutoHideTimer?.cancel();
     unawaited(_handleTrayStateChanged());
   }
 

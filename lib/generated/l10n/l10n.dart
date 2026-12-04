@@ -326,18 +326,6 @@ abstract class AppLocalizations {
   /// **'Disable system tray integration entirely. Closing the main window exits the app.'**
   String get runModeHideTrayTip;
 
-  /// No description provided for @autoHideWindow.
-  ///
-  /// In en, this message translates to:
-  /// **'Auto hide window'**
-  String get autoHideWindow;
-
-  /// No description provided for @autoHideWindowTip.
-  ///
-  /// In en, this message translates to:
-  /// **'Hide the main window automatically when it loses focus'**
-  String get autoHideWindowTip;
-
   /// No description provided for @showTraySpeed.
   ///
   /// In en, this message translates to:
@@ -2671,24 +2659,6 @@ abstract class AppLocalizations {
   /// **'Seed time (minutes)'**
   String get seedTimeMinutes;
 
-  /// No description provided for @trackerSource.
-  ///
-  /// In en, this message translates to:
-  /// **'Tracker source'**
-  String get trackerSource;
-
-  /// No description provided for @syncTrackerList.
-  ///
-  /// In en, this message translates to:
-  /// **'Sync tracker list'**
-  String get syncTrackerList;
-
-  /// No description provided for @autoSyncTracker.
-  ///
-  /// In en, this message translates to:
-  /// **'Auto sync tracker list'**
-  String get autoSyncTracker;
-
   /// No description provided for @btTrackerServers.
   ///
   /// In en, this message translates to:
@@ -2904,18 +2874,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Failed to reset the session record: {error}'**
   String sessionRecordResetFailedWithError(Object error);
-
-  /// No description provided for @trackerSyncSuccess.
-  ///
-  /// In en, this message translates to:
-  /// **'Tracker list synced into the draft settings'**
-  String get trackerSyncSuccess;
-
-  /// No description provided for @trackerSyncFailed.
-  ///
-  /// In en, this message translates to:
-  /// **'Failed to sync tracker list: {error}'**
-  String trackerSyncFailed(Object error);
 
   /// No description provided for @leavePage.
   ///
@@ -3150,54 +3108,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Keep at least one clipboard link type enabled.'**
   String get clipboardMonitorSchemeRequired;
-
-  /// No description provided for @fileCategoriesTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Download categories'**
-  String get fileCategoriesTitle;
-
-  /// No description provided for @fileCategoriesEmptyHint.
-  ///
-  /// In en, this message translates to:
-  /// **'No category rules yet. Add rules to route downloads like *.mp4 into a Videos subdirectory.'**
-  String get fileCategoriesEmptyHint;
-
-  /// No description provided for @fileCategoriesMaxHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Maximum of 20 category rules reached.'**
-  String get fileCategoriesMaxHint;
-
-  /// No description provided for @fileCategoryAddRule.
-  ///
-  /// In en, this message translates to:
-  /// **'Add rule'**
-  String get fileCategoryAddRule;
-
-  /// No description provided for @fileCategoryExtensionsLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Extensions (e.g. mp4, mkv)'**
-  String get fileCategoryExtensionsLabel;
-
-  /// No description provided for @fileCategorySubdirLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Subdirectory'**
-  String get fileCategorySubdirLabel;
-
-  /// No description provided for @fileCategoryInvalidRule.
-  ///
-  /// In en, this message translates to:
-  /// **'Enter at least one valid extension and a safe subdirectory.'**
-  String get fileCategoryInvalidRule;
-
-  /// No description provided for @fileCategoryRouting.
-  ///
-  /// In en, this message translates to:
-  /// **'Route downloads into category folders'**
-  String get fileCategoryRouting;
 
   /// No description provided for @checkForUpdates.
   ///
