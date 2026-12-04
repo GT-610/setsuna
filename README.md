@@ -99,6 +99,18 @@ flutter test
 flutter build windows --release
 ```
 
+Debug builds look for a local aria2 core in `SETSUNA_CORE_DIR`, `.dev-core/core`,
+or the application support directory. Prepare the checked-in development core
+once before the first `flutter run`:
+
+```bash
+./tool/prepare_dev_core.sh
+```
+
+On Windows PowerShell, run
+`./tool/prepare_aria2_next.ps1 -Target windows-x64 -Destination .dev-core/core`.
+Release packages continue to use the bundled core only.
+
 ### Reproducible desktop releases
 
 Release builds download the platform-specific Aria2 Next binary described in

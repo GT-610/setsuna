@@ -75,8 +75,9 @@ class BuiltinInstanceService with Loggable {
       coreDir.createSync(recursive: true);
     }
 
+    final coreDirectory = paths.devCoreDirectory ?? paths.bundledCoreDirectory;
     _aria2cPath = p.join(
-      paths.bundledCoreDirectory.path,
+      coreDirectory.path,
       'aria2c${Platform.isWindows ? '.exe' : ''}',
     );
     _aria2ConfPath = p.join(coreDirPath, 'aria2.conf');
@@ -142,6 +143,10 @@ class BuiltinInstanceService with Loggable {
       final file = File(fileInfo.path);
       if (!file.existsSync()) {
         if (fileInfo.label == 'aria2c' && !Platform.isWindows) {
+          if (kDebugMode) {
+            return 'Built-in aria2 core is missing. Run tool/prepare_dev_core.sh '
+                'or set SETSUNA_CORE_DIR before launching the app.';
+          }
           return 'Built-in aria2 is not bundled for this platform. Remote instances remain available.';
         }
         return 'Missing ${fileInfo.label}: ${fileInfo.path}';
