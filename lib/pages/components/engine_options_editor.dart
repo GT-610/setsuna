@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../generated/l10n/l10n.dart';
 import '../../models/engine_options.dart';
+import '../../widgets/instant_tab_view.dart';
 import '../../widgets/section_title.dart';
 
 /// Edits the shared [EngineOptions] with native Material 3 tiles.
@@ -157,44 +158,54 @@ class _EngineOptionsEditorState extends State<EngineOptionsEditor> {
 
     return DefaultTabController(
       length: 3,
-      child: Column(
-        children: [
-          TabBar(
-            dividerHeight: 0,
-            tabAlignment: TabAlignment.start,
-            isScrollable: true,
-            tabs: [
-              Tab(text: l10n.connectionTransferTab),
-              Tab(text: l10n.btNetworkTab),
-              Tab(text: l10n.filesMaintenanceTab),
+      child: Builder(
+        builder: (context) {
+          final controller = DefaultTabController.of(context);
+          return Column(
+            children: [
+              TabBar(
+                controller: controller,
+                dividerHeight: 0,
+                tabAlignment: TabAlignment.start,
+                isScrollable: true,
+                tabs: [
+                  Tab(text: l10n.connectionTransferTab),
+                  Tab(text: l10n.btNetworkTab),
+                  Tab(text: l10n.filesMaintenanceTab),
+                ],
+              ),
+              Expanded(
+                child: InstantTabView(
+                  controller: controller,
+                  children: [
+                    _buildTab(l10n, [
+                      if (widget.extraConnectionTiles.isNotEmpty)
+                        _section(
+                          l10n.connectionSection,
+                          widget.extraConnectionTiles,
+                        ),
+                      _section(l10n.transferSection, _transferTiles(l10n)),
+                      if (widget.showSpeedLimits)
+                        _section(l10n.speedLimits, _speedTiles(l10n)),
+                    ]),
+                    _buildTab(l10n, [
+                      _section(l10n.btPtSection, _btTiles(l10n)),
+                      _section(l10n.networkSection, _networkTiles(l10n)),
+                    ]),
+                    _buildTab(l10n, [
+                      _section(l10n.filesSection, _fileTiles(l10n)),
+                      if (widget.extraMaintenanceTiles.isNotEmpty)
+                        _section(
+                          l10n.maintenance,
+                          widget.extraMaintenanceTiles,
+                        ),
+                    ]),
+                  ],
+                ),
+              ),
             ],
-          ),
-          Expanded(
-            child: TabBarView(
-              children: [
-                _buildTab(l10n, [
-                  if (widget.extraConnectionTiles.isNotEmpty)
-                    _section(
-                      l10n.connectionSection,
-                      widget.extraConnectionTiles,
-                    ),
-                  _section(l10n.transferSection, _transferTiles(l10n)),
-                  if (widget.showSpeedLimits)
-                    _section(l10n.speedLimits, _speedTiles(l10n)),
-                ]),
-                _buildTab(l10n, [
-                  _section(l10n.btPtSection, _btTiles(l10n)),
-                  _section(l10n.networkSection, _networkTiles(l10n)),
-                ]),
-                _buildTab(l10n, [
-                  _section(l10n.filesSection, _fileTiles(l10n)),
-                  if (widget.extraMaintenanceTiles.isNotEmpty)
-                    _section(l10n.maintenance, widget.extraMaintenanceTiles),
-                ]),
-              ],
-            ),
-          ),
-        ],
+          );
+        },
       ),
     );
   }

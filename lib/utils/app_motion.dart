@@ -1,9 +1,10 @@
 import 'package:flutter/animation.dart';
 
-/// Shared motion tokens for the primary horizontal navigation transition.
+/// Shared motion token for tab switching.
 ///
-/// The main `PageView` and every `TabBarView` backed by `SyncedTabController`
-/// use these values, so paging and tab switching stay visually identical and
-/// only have to be tuned in one place.
-const Duration kPageTransitionDuration = Duration(milliseconds: 677);
-const Curve kPageTransitionCurve = Curves.fastLinearToSlowEaseIn;
+/// Only the tab indicator animates now: tab bodies are swapped instantly by
+/// `InstantTabView`, so this value is deliberately short (desktop apps do not
+/// slide tab content). The 677ms page-slide timing that used to live here is
+/// gone with the `PageView` shell.
+const Duration kPageTransitionDuration = Duration(milliseconds: 180);
+const Curve kPageTransitionCurve = Curves.easeOutCubic;

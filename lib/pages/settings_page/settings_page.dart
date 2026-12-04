@@ -15,6 +15,7 @@ import '../../services/update_check_service.dart';
 import '../../utils/logging.dart';
 import '../../widgets/app_card.dart';
 import '../../widgets/section_title.dart';
+import '../../widgets/instant_tab_view.dart';
 import '../../widgets/sized_loading.dart';
 import '../../widgets/synced_tab_controller.dart';
 import '../builtin_instance_settings_page.dart';
@@ -111,7 +112,7 @@ class _SettingsPageState extends State<SettingsPage>
               .toList(growable: false),
         ),
       ),
-      body: TabBarView(
+      body: InstantTabView(
         controller: _tabController,
         children: [
           _buildTabView([
