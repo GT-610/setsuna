@@ -21,6 +21,27 @@ Setsuna 现在的实际形态是「AriaNg 的任务管理台 + Motrix 的外壳 
 
 ---
 
+## 实施进展（2026-12-04）
+
+分支：`feat/native-desktop-shell`，基于 `main`（1347a5f）。
+
+已完成：
+
+- 开发构建的 core 查找：`tool/prepare_dev_core.sh`、`SETSUNA_CORE_DIR`、`.dev-core/core`，macOS 本地引擎已能启动。
+- 原生标题栏、`NavigationRail` 自适应、`IndexedStack`、`BottomAppBar` 状态栏。
+- 下载页改为 `AppBar` + `SegmentedButton` + `SearchBar` + `ListTile` 行；删除筛选树、任务卡和旧工具栏。
+- 移除不再等于停止：新增 `removeTask`，删除旧的 `stopTask` 删除语义；批量操作只作用于选中项。
+- 移除 `hideTitleBar`、`DesktopPageHeader`、`VirtualWindowFrame`；实例页与设置页改用 `AppBar`。
+
+待办：
+
+- 引擎可用性状态机（Batch 0 剩余）：`unavailable / starting / running / failed` 与首启修复入口。
+- 设置与引擎统一（Batch 4）：共享 `EngineOptions`，删除两套设置页。
+- 添加任务与详情收敛（Batch 3）：单链接框、3 个详情 Tab。
+- 功能裁剪（Batch 5）：文件分类、Tracker 自动同步、UPnP UI 等。
+
+---
+
 ## 一、现状证据
 
 ### 1.1 信息架构：两套左栏和一组伪分类
