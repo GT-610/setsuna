@@ -756,6 +756,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get failed => 'Failed';
 
   @override
+  String get moreActions => 'More actions';
+
+  @override
   String get check => 'Check';
 
   @override

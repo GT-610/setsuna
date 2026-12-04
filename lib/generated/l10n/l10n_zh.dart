@@ -728,6 +728,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get failed => '失败';
 
   @override
+  String get moreActions => '更多操作';
+
+  @override
   String get check => '检查';
 
   @override

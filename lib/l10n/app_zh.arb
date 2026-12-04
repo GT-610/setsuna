@@ -268,6 +268,7 @@
   "portRequired": "端口不能为空",
   "portInvalid": "端口必须在1到65535之间",
   "failed": "失败",
+  "moreActions": "更多操作",
   "check": "检查",
   "addInstanceTooltip": "添加实例",
   "instanceReachable": "实例可连接",
