@@ -61,7 +61,6 @@ class Settings extends ChangeNotifier with Loggable {
   bool _clipboardMonitorEnabled =
       false; // Watch the clipboard for downloadable URIs
   int _clipboardMonitorSchemes = 0xF; // Scheme bitmask for clipboard watching
-  bool _hideTitleBar = false; // Hide the native desktop title bar
   bool _isLoaded = false; // Whether settings have finished loading
 
   // Appearance settings
@@ -145,7 +144,6 @@ class Settings extends ChangeNotifier with Loggable {
     _lastUpdateCheckTimestamp = 0;
     _clipboardMonitorEnabled = false;
     _clipboardMonitorSchemes = 0xF;
-    _hideTitleBar = false;
     _themeMode = ThemeMode.system;
     _primaryColor = Colors.blue;
     _customColorCode = null;
@@ -253,7 +251,6 @@ class Settings extends ChangeNotifier with Loggable {
 
   bool get clipboardMonitorEnabled => _clipboardMonitorEnabled;
   int get clipboardMonitorSchemes => _clipboardMonitorSchemes;
-  bool get hideTitleBar => _hideTitleBar;
   bool get isLoaded => _isLoaded;
   ThemeMode get themeMode => _themeMode;
   Color get primaryColor => _primaryColor;
@@ -561,7 +558,6 @@ class Settings extends ChangeNotifier with Loggable {
         _clipboardMonitorSchemes = loadedSchemes == 0
             ? 0xF
             : loadedSchemes & 0xF;
-        _hideTitleBar = readBool('hideTitleBar', false);
 
         // Appearance settings
         final themeModeValue = settingsMap['themeMode'];
@@ -786,7 +782,6 @@ class Settings extends ChangeNotifier with Loggable {
         'lastUpdateCheckTimestamp': _lastUpdateCheckTimestamp,
         'clipboardMonitorEnabled': _clipboardMonitorEnabled,
         'clipboardMonitorSchemes': _clipboardMonitorSchemes,
-        'hideTitleBar': _hideTitleBar,
         'themeMode': _themeMode.name,
         'primaryColor': _primaryColor.toARGB32().toString(),
         'customColorCode': _customColorCode,
@@ -1024,12 +1019,6 @@ class Settings extends ChangeNotifier with Loggable {
 
   Future<void> setKeepAwake(bool value) async {
     _keepAwake = value;
-    notifyListeners();
-    await _saveAllSettings();
-  }
-
-  Future<void> setHideTitleBar(bool value) async {
-    _hideTitleBar = value;
     notifyListeners();
     await _saveAllSettings();
   }

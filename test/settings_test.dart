@@ -88,7 +88,6 @@ void main() {
         expect(settings.lastUpdateCheckTimestamp, 0);
         expect(settings.clipboardMonitorEnabled, isFalse);
         expect(settings.clipboardMonitorSchemes, 0xF);
-        expect(settings.hideTitleBar, isFalse);
       });
 
       test('has expected default file settings', () {
@@ -303,7 +302,6 @@ void main() {
           'showDownloadsAfterAdd': true,
           'showProgressBar': true,
           'keepAwake': false,
-          'hideTitleBar': false,
           'themeMode': 'system',
           'primaryColor': '4280391411',
           'customColorCode': null,

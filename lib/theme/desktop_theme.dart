@@ -7,6 +7,7 @@ ThemeData buildDesktopTheme({
   final colorScheme = ColorScheme.fromSeed(
     seedColor: seedColor,
     brightness: brightness,
+    dynamicSchemeVariant: DynamicSchemeVariant.neutral,
   );
 
   return ThemeData(
@@ -19,6 +20,12 @@ ThemeData buildDesktopTheme({
       elevation: 0,
       scrolledUnderElevation: 0,
       surfaceTintColor: Colors.transparent,
+      centerTitle: false,
+    ),
+    listTileTheme: const ListTileThemeData(
+      dense: true,
+      minVerticalPadding: 6,
+      contentPadding: EdgeInsets.symmetric(horizontal: 20),
     ),
     cardTheme: CardThemeData(
       elevation: 0,

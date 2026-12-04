@@ -96,7 +96,7 @@ Future<void> _initializeApplication(
   }
 
   // Initialize window manager
-  await WindowManagerService().initialize(hideTitleBar: settings.hideTitleBar);
+  await WindowManagerService().initialize();
   singleInstanceService.setOnActivate((String? launchUri) async {
     await windowManager.show();
     await windowManager.focus();

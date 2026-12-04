@@ -233,13 +233,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Keep the system awake while downloads are active; the display may still turn off';
 
   @override
-  String get hideTitleBar => 'Hide title bar';
-
-  @override
-  String get hideTitleBarTip =>
-      'Use a custom desktop window frame instead of the native title bar.';
-
-  @override
   String get appearance => 'Appearance';
 
   @override
@@ -1881,4 +1874,21 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get rpcSecretCopyFailed => 'Failed to copy RPC secret';
+
+  @override
+  String taskCount(String count) {
+    return '$count tasks';
+  }
+
+  @override
+  String get removeTask => 'Remove';
+
+  @override
+  String get openInstancePage => 'Open instances';
+
+  @override
+  String get inProgress => 'In progress';
+
+  @override
+  String get confirmRemoveSelectedTasks => 'Remove the selected tasks?';
 }

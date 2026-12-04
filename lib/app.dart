@@ -12,8 +12,6 @@ import 'pages/download_page/download_page.dart';
 import 'pages/download_page/enums.dart';
 import 'pages/download_page/models/download_task.dart';
 import 'pages/instance_page/instance_page.dart';
-import 'pages/components/quick_speed_limit_dialog.dart';
-import 'utils/app_motion.dart';
 import 'utils/format_utils.dart';
 import 'utils/windows_font_theme.dart';
 import 'pages/settings_page/settings_page.dart';
@@ -36,7 +34,6 @@ import 'services/single_instance_service.dart';
 import 'theme/desktop_theme.dart';
 import 'utils/logging.dart';
 import 'widgets/sized_loading.dart';
-import 'widgets/virtual_window_frame.dart';
 
 class MyApp extends StatelessWidget {
   const MyApp({super.key, this.initialSettings});
@@ -66,16 +63,10 @@ class _ThemeProviderState extends State<_ThemeProvider> {
     final display = context
         .select<
           Settings,
-          ({
-            Locale? locale,
-            bool hideTitleBar,
-            Color primaryColor,
-            ThemeMode themeMode,
-          })
+          ({Locale? locale, Color primaryColor, ThemeMode themeMode})
         >(
           (s) => (
             locale: s.locale,
-            hideTitleBar: s.hideTitleBar,
             primaryColor: s.primaryColor,
             themeMode: s.themeMode,
           ),
@@ -86,11 +77,13 @@ class _ThemeProviderState extends State<_ThemeProvider> {
       locale: display.locale,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
-      builder: (context, child) => AppVirtualWindowFrame(
-        title: kAppName,
-        showCaption: display.hideTitleBar,
-        child: ClipRect(child: child ?? const SizedBox.shrink()),
-      ),
+      builder: (context, child) {
+        final surface = Theme.of(context).colorScheme.surface;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          unawaited(windowManager.setBackgroundColor(surface));
+        });
+        return ClipRect(child: child ?? const SizedBox.shrink());
+      },
       theme: buildDesktopTheme(
         seedColor: display.primaryColor,
         brightness: Brightness.light,
@@ -253,7 +246,6 @@ class _MainWindowState extends State<MainWindow> with WindowListener, Loggable {
   int _selectedIndex = 0;
   final GlobalKey<DownloadPageState> _downloadPageKey =
       GlobalKey<DownloadPageState>();
-  late final PageController _pageController;
   DownloadDataService? _downloadDataService;
   InstanceManager? _instanceManager;
   Settings? _settings;
@@ -271,7 +263,6 @@ class _MainWindowState extends State<MainWindow> with WindowListener, Loggable {
   @override
   void initState() {
     super.initState();
-    _pageController = PageController(initialPage: _selectedIndex);
     windowManager.addListener(this);
     BuiltinInstanceService.portRecoveryNotice.addListener(
       _handlePortRecoveryNotice,
@@ -338,7 +329,6 @@ class _MainWindowState extends State<MainWindow> with WindowListener, Loggable {
     unawaited(_desktopProgressService.clear());
     unawaited(_powerManagementService.dispose());
     _pendingAutoHideTimer?.cancel();
-    _pageController.dispose();
     windowManager.removeListener(this);
     unawaited(_releaseSingleInstance());
     final systemTrayService = SystemTrayService();
@@ -587,7 +577,6 @@ class _MainWindowState extends State<MainWindow> with WindowListener, Loggable {
     final generation = ++_shellSettingsGeneration;
     final settings = _settings ?? Provider.of<Settings>(context, listen: false);
     final trayService = SystemTrayService();
-    await WindowManagerService().setHideTitleBar(settings.hideTitleBar);
     if (!mounted || generation != _shellSettingsGeneration) {
       return;
     }
@@ -792,11 +781,6 @@ class _MainWindowState extends State<MainWindow> with WindowListener, Loggable {
 
     if (_selectedIndex != 0) {
       setState(() => _selectedIndex = 0);
-      await _pageController.animateToPage(
-        0,
-        duration: kPageTransitionDuration,
-        curve: kPageTransitionCurve,
-      );
     }
 
     if (!mounted) {
@@ -986,17 +970,15 @@ class _MainWindowState extends State<MainWindow> with WindowListener, Loggable {
     if (index < 0 || index >= 3) return;
 
     setState(() => _selectedIndex = index);
-    _pageController.animateToPage(
-      index,
-      duration: kPageTransitionDuration,
-      curve: kPageTransitionCurve,
-    );
   }
 
   @override
   Widget build(BuildContext context) {
     final pages = [
-      DownloadPage(key: _downloadPageKey),
+      DownloadPage(
+        key: _downloadPageKey,
+        onOpenInstancePage: () => _onDestinationSelected(1),
+      ),
       const InstancePage(),
       const SettingsPage(),
     ];
@@ -1004,100 +986,103 @@ class _MainWindowState extends State<MainWindow> with WindowListener, Loggable {
     final colorScheme = Theme.of(context).colorScheme;
 
     return Scaffold(
-      body: Column(
-        children: [
-          Expanded(
-            child: Row(
-              children: [
-                NavigationRail(
-                  selectedIndex: _selectedIndex,
-                  onDestinationSelected: _onDestinationSelected,
-                  labelType: NavigationRailLabelType.selected,
-                  backgroundColor: colorScheme.surfaceContainer,
-                  indicatorColor: colorScheme.surfaceContainerHighest,
-                  leading: Container(
-                    padding: const EdgeInsets.only(top: 16, bottom: 8),
-                    alignment: Alignment.center,
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(12),
-                      child: Image.asset(
-                        kAppLogoAssetPath,
-                        width: 48,
-                        height: 48,
-                        fit: BoxFit.cover,
-                      ),
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          final extended = constraints.maxWidth >= 1000;
+          return Row(
+            children: [
+              NavigationRail(
+                selectedIndex: _selectedIndex,
+                onDestinationSelected: _onDestinationSelected,
+                extended: extended,
+                labelType: extended
+                    ? NavigationRailLabelType.none
+                    : NavigationRailLabelType.all,
+                backgroundColor: colorScheme.surfaceContainerLowest,
+                indicatorColor: colorScheme.secondaryContainer,
+                leading: Container(
+                  padding: const EdgeInsets.only(top: 16, bottom: 8),
+                  alignment: Alignment.center,
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(12),
+                    child: Image.asset(
+                      kAppLogoAssetPath,
+                      width: 40,
+                      height: 40,
+                      fit: BoxFit.cover,
                     ),
                   ),
-                  destinations: [
-                    NavigationRailDestination(
-                      icon: const Icon(Icons.download_outlined),
-                      selectedIcon: const Icon(Icons.download),
-                      label: Text(l10n.download),
-                    ),
-                    NavigationRailDestination(
-                      icon: const Icon(Icons.settings_remote_outlined),
-                      selectedIcon: const Icon(Icons.settings_remote),
-                      label: Text(l10n.instance),
-                    ),
-                    NavigationRailDestination(
-                      icon: const Icon(Icons.settings_outlined),
-                      selectedIcon: const Icon(Icons.settings),
-                      label: Text(l10n.settings),
-                    ),
-                  ],
                 ),
-                Expanded(
-                  child: PageView.builder(
-                    controller: _pageController,
-                    itemCount: pages.length,
-                    physics: const NeverScrollableScrollPhysics(),
-                    scrollDirection: Axis.vertical,
-                    itemBuilder: (_, index) => pages[index],
-                    onPageChanged: (value) {
-                      FocusScope.of(context).unfocus();
-                    },
+                destinations: [
+                  NavigationRailDestination(
+                    icon: const Icon(Icons.download_outlined),
+                    selectedIcon: const Icon(Icons.download),
+                    label: Text(l10n.download),
                   ),
-                ),
-              ],
-            ),
-          ),
-          const _StatusBar(),
-        ],
+                  NavigationRailDestination(
+                    icon: const Icon(Icons.dns_outlined),
+                    selectedIcon: const Icon(Icons.dns),
+                    label: Text(l10n.instance),
+                  ),
+                  NavigationRailDestination(
+                    icon: const Icon(Icons.settings_outlined),
+                    selectedIcon: const Icon(Icons.settings),
+                    label: Text(l10n.settings),
+                  ),
+                ],
+              ),
+              const VerticalDivider(width: 1),
+              Expanded(
+                child: IndexedStack(index: _selectedIndex, children: pages),
+              ),
+            ],
+          );
+        },
+      ),
+      bottomNavigationBar: _StatusBar(
+        onOpenInstancePage: () => _onDestinationSelected(1),
       ),
     );
   }
 }
 
 class _StatusBar extends StatelessWidget {
-  const _StatusBar();
+  const _StatusBar({required this.onOpenInstancePage});
+
+  final VoidCallback onOpenInstancePage;
 
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
 
-    return Container(
-      constraints: const BoxConstraints(minHeight: 34),
-      padding: const EdgeInsets.symmetric(horizontal: 12),
-      decoration: BoxDecoration(
-        color: colorScheme.surfaceContainerLowest,
-        border: Border(top: BorderSide(color: colorScheme.outlineVariant)),
-      ),
-      child: const _StatusBarContent(),
+    return BottomAppBar(
+      height: 36,
+      elevation: 0,
+      color: colorScheme.surfaceContainerLowest,
+      padding: EdgeInsets.zero,
+      child: _StatusBarContent(onOpenInstancePage: onOpenInstancePage),
     );
   }
 }
 
 class _StatusBarContent extends StatelessWidget {
-  const _StatusBarContent();
+  const _StatusBarContent({required this.onOpenInstancePage});
+
+  final VoidCallback onOpenInstancePage;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
     final summary = context.select<DownloadDataService, TaskSummary>(
       (service) => service.taskSummary,
     );
     final uploadSpeed = context.select<DownloadDataService, int>(
       (service) => service.totalUploadSpeed,
+    );
+    final taskCount = context.select<DownloadDataService, int>(
+      (service) => service.tasks.length,
     );
     final connectedCount = context.select<InstanceManager, int>(
       (manager) => manager.getConnectedInstances().length,
@@ -1105,84 +1090,48 @@ class _StatusBarContent extends StatelessWidget {
 
     return Row(
       children: [
-        _StatusBarItem(
-          icon: connectedCount == 0
-              ? Icons.cloud_off_outlined
-              : Icons.cloud_done_outlined,
-          label: connectedCount == 0
-              ? l10n.notConnected
-              : '${l10n.connected}: $connectedCount',
-        ),
-        const _StatusBarDivider(),
-        Tooltip(
-          message: l10n.speedCapsuleTooltip,
-          child: InkWell(
-            borderRadius: BorderRadius.circular(4),
-            onTap: () => showQuickSpeedLimitDialog(context),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(Icons.speed, size: 15),
-                  const SizedBox(width: 6),
-                  Text(
-                    '${l10n.downloadShort} ${formatSpeed(summary.speed)}  '
-                    '${l10n.uploadShort} ${formatSpeed(uploadSpeed)}',
-                  ),
-                ],
-              ),
-            ),
+        const SizedBox(width: 4),
+        TextButton.icon(
+          onPressed: onOpenInstancePage,
+          icon: Icon(
+            connectedCount == 0
+                ? Icons.cloud_off_outlined
+                : Icons.cloud_done_outlined,
+            size: 15,
+          ),
+          label: Text(
+            connectedCount == 0
+                ? l10n.notConnected
+                : '${l10n.connected}: $connectedCount',
+          ),
+          style: TextButton.styleFrom(
+            visualDensity: VisualDensity.compact,
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            minimumSize: const Size(0, 34),
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            foregroundColor: connectedCount == 0
+                ? colorScheme.onSurfaceVariant
+                : colorScheme.primary,
+            textStyle: theme.textTheme.labelMedium,
           ),
         ),
-        const Spacer(),
-        _StatusBarItem(
-          icon: Icons.downloading_outlined,
-          label: l10n.activeTasks(summary.active.toString()),
-        ),
-        const _StatusBarDivider(),
-        _StatusBarItem(
-          icon: Icons.schedule_outlined,
-          label: l10n.waitingTasks(summary.waiting.toString()),
-        ),
-      ],
-    );
-  }
-}
-
-class _StatusBarItem extends StatelessWidget {
-  const _StatusBarItem({required this.icon, required this.label});
-
-  final IconData icon;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(
-          icon,
-          size: 15,
-          color: Theme.of(context).colorScheme.onSurfaceVariant,
-        ),
+        const SizedBox(width: 8),
+        Icon(Icons.speed, size: 15, color: colorScheme.onSurfaceVariant),
         const SizedBox(width: 6),
-        Text(label, style: Theme.of(context).textTheme.labelMedium),
+        Text(
+          '${l10n.downloadShort} ${formatSpeed(summary.speed)}  '
+          '${l10n.uploadShort} ${formatSpeed(uploadSpeed)}',
+          style: theme.textTheme.labelMedium,
+        ),
+        const Spacer(),
+        Text(
+          l10n.taskCount('$taskCount'),
+          style: theme.textTheme.labelMedium?.copyWith(
+            color: colorScheme.onSurfaceVariant,
+          ),
+        ),
+        const SizedBox(width: 12),
       ],
-    );
-  }
-}
-
-class _StatusBarDivider extends StatelessWidget {
-  const _StatusBarDivider();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 1,
-      height: 16,
-      margin: const EdgeInsets.symmetric(horizontal: 10),
-      color: Theme.of(context).colorScheme.outlineVariant,
     );
   }
 }

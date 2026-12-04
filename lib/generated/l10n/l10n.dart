@@ -488,18 +488,6 @@ abstract class AppLocalizations {
   /// **'Keep the system awake while downloads are active; the display may still turn off'**
   String get keepAwakeTip;
 
-  /// No description provided for @hideTitleBar.
-  ///
-  /// In en, this message translates to:
-  /// **'Hide title bar'**
-  String get hideTitleBar;
-
-  /// No description provided for @hideTitleBarTip.
-  ///
-  /// In en, this message translates to:
-  /// **'Use a custom desktop window frame instead of the native title bar.'**
-  String get hideTitleBarTip;
-
   /// No description provided for @appearance.
   ///
   /// In en, this message translates to:
@@ -3366,6 +3354,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Failed to copy RPC secret'**
   String get rpcSecretCopyFailed;
+
+  /// No description provided for @taskCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} tasks'**
+  String taskCount(String count);
+
+  /// No description provided for @removeTask.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get removeTask;
+
+  /// No description provided for @openInstancePage.
+  ///
+  /// In en, this message translates to:
+  /// **'Open instances'**
+  String get openInstancePage;
+
+  /// No description provided for @inProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'In progress'**
+  String get inProgress;
+
+  /// No description provided for @confirmRemoveSelectedTasks.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove the selected tasks?'**
+  String get confirmRemoveSelectedTasks;
 }
 
 class _AppLocalizationsDelegate

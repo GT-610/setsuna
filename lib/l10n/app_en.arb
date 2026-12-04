@@ -75,8 +75,6 @@
   "showProgressBarTip": "Display task progress bars in the list and aggregate active downloads in the Windows taskbar or macOS Dock",
   "keepAwake": "Prevent sleep while downloading",
   "keepAwakeTip": "Keep the system awake while downloads are active; the display may still turn off",
-  "hideTitleBar": "Hide title bar",
-  "hideTitleBarTip": "Use a custom desktop window frame instead of the native title bar.",
   "appearance": "Appearance",
   "appearanceTip": "Customize app theme and colors",
   "light": "Light",
@@ -281,7 +279,6 @@
   "confirmDelete": "Confirm Delete",
   "confirmDeleteInstance": "Are you sure you want to delete instance \"{name}\"?",
   "cancel": "Cancel",
-  "delete": "Delete",
   "instanceDeletedSuccess": "Instance deleted successfully",
   "deleteFailed": "Delete failed: {error}",
   "instanceUpdatedSuccess": "Instance updated successfully",
@@ -689,5 +686,17 @@
   "generateRpcSecret": "Generate random secret",
   "copyRpcSecret": "Copy secret",
   "rpcSecretCopied": "RPC secret copied",
-  "rpcSecretCopyFailed": "Failed to copy RPC secret"
+  "rpcSecretCopyFailed": "Failed to copy RPC secret",
+  "taskCount": "{count} tasks",
+  "@taskCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "removeTask": "Remove",
+  "openInstancePage": "Open instances",
+  "inProgress": "In progress",
+  "confirmRemoveSelectedTasks": "Remove the selected tasks?"
 }

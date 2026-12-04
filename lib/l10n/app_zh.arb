@@ -75,8 +75,6 @@
   "showProgressBarTip": "在下载列表中显示任务进度条，并在 Windows 任务栏或 macOS Dock 汇总活动下载进度",
   "keepAwake": "下载时阻止系统休眠",
   "keepAwakeTip": "存在活动下载时保持系统唤醒；显示器仍可按系统设置关闭",
-  "hideTitleBar": "隐藏标题栏",
-  "hideTitleBarTip": "使用自定义桌面窗口框架来替代系统原生标题栏。",
   "appearance": "外观",
   "appearanceTip": "自定义应用程序的主题和颜色",
   "light": "亮色",
@@ -281,7 +279,6 @@
   "confirmDelete": "确认删除",
   "confirmDeleteInstance": "确定要删除实例 \"{name}\" 吗？",
   "cancel": "取消",
-  "delete": "删除",
   "instanceDeletedSuccess": "实例删除成功",
   "deleteFailed": "删除失败: {error}",
   "instanceUpdatedSuccess": "实例更新成功",
@@ -685,9 +682,21 @@
   "optionsActiveOnlyHint": "任务进行中仅可修改部分选项。",
   "english": "English",
   "chinese": "中文",
-  "trackerListInputHint": "\u8f93\u5165 Tracker \u5730\u5740\uff0c\u652f\u6301\u591a\u884c\u6216\u9017\u53f7\u5206\u9694",
-  "generateRpcSecret": "\u968f\u673a\u751f\u6210\u5bc6\u94a5",
-  "copyRpcSecret": "\u590d\u5236\u5bc6\u94a5",
-  "rpcSecretCopied": "RPC \u5bc6\u94a5\u5df2\u590d\u5236",
-  "rpcSecretCopyFailed": "\u590d\u5236 RPC \u5bc6\u94a5\u5931\u8d25"
+  "trackerListInputHint": "输入 Tracker 地址，支持多行或逗号分隔",
+  "generateRpcSecret": "随机生成密钥",
+  "copyRpcSecret": "复制密钥",
+  "rpcSecretCopied": "RPC 密钥已复制",
+  "rpcSecretCopyFailed": "复制 RPC 密钥失败",
+  "taskCount": "{count} 个任务",
+  "@taskCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "removeTask": "移除",
+  "openInstancePage": "打开实例页",
+  "inProgress": "进行中",
+  "confirmRemoveSelectedTasks": "确定要移除选中的任务吗？"
 }

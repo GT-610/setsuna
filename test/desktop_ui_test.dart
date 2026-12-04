@@ -2,141 +2,87 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:setsuna/generated/l10n/l10n.dart';
-import 'package:setsuna/pages/download_page/components/filter_selector.dart';
-import 'package:setsuna/pages/download_page/components/task_list_item.dart';
-import 'package:setsuna/pages/download_page/components/task_toolbar.dart';
+import 'package:setsuna/pages/download_page/components/task_tile.dart';
 import 'package:setsuna/pages/download_page/enums.dart';
 import 'package:setsuna/pages/download_page/models/download_task.dart';
-import 'package:setsuna/widgets/desktop_page_header.dart';
 
 void main() {
-  Widget buildLocalized(Widget child, {double width = 800}) {
+  DownloadTask buildTask() {
+    return DownloadTask(
+      id: 'task-1',
+      name: 'ubuntu-24.04.iso',
+      status: DownloadStatus.active,
+      progress: 0.42,
+      downloadSpeed: '12.4 MB/s',
+      uploadSpeed: '0 B/s',
+      size: '2.4 GB',
+      completedSize: '1.0 GB',
+      isLocal: true,
+      instanceId: 'builtin',
+      dir: '/tmp/downloads',
+      totalLengthBytes: 2400000000,
+      completedLengthBytes: 1000000000,
+      downloadSpeedBytes: 12400000,
+    );
+  }
+
+  Widget buildTile({
+    required DownloadTask task,
+    bool selectionMode = false,
+    bool isSelected = false,
+    VoidCallback? onTap,
+  }) {
     return MaterialApp(
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       home: Scaffold(
-        body: Align(
-          alignment: Alignment.topLeft,
-          child: SizedBox(width: width, child: child),
+        body: TaskTile(
+          task: task,
+          instanceNames: const {'builtin': 'Built-in'},
+          showInstanceName: false,
+          selectionMode: selectionMode,
+          isSelected: isSelected,
+          showProgressBar: true,
+          onTap: onTap ?? () {},
+          onSelectionToggle: () {},
+          onLongPress: () {},
+          onTaskUpdated: () {},
         ),
       ),
     );
   }
 
-  testWidgets('desktop task toolbar fits the minimum content width', (
+  testWidgets('task tile renders a native list row with progress', (
     tester,
   ) async {
-    final searchController = TextEditingController();
-    final searchFocusNode = FocusNode();
-    addTearDown(searchController.dispose);
-    addTearDown(searchFocusNode.dispose);
+    await tester.pumpWidget(buildTile(task: buildTask()));
 
-    await tester.pumpWidget(
-      buildLocalized(
-        TaskToolbar(
-          onAddTask: () {},
-          onPauseAll: () {},
-          onResumeAll: () {},
-          onDeleteAll: () {},
-          searchController: searchController,
-          searchFocusNode: searchFocusNode,
-          onSearchChanged: (_) {},
-          sortOption: TaskSortOption.name,
-          sortDescending: false,
-          onSortChanged: (_) {},
-          onSortDirectionChanged: (_) {},
-        ),
-        width: 592,
-      ),
-    );
-
-    expect(tester.takeException(), isNull);
-    expect(find.byKey(const ValueKey('task-search-field')), findsOneWidget);
+    expect(find.byType(ListTile), findsOneWidget);
+    expect(find.text('ubuntu-24.04.iso'), findsOneWidget);
+    expect(find.byType(LinearProgressIndicator), findsOneWidget);
+    expect(find.textContaining('1.0 GB / 2.4 GB'), findsOneWidget);
   });
 
-  testWidgets('desktop page header keeps actions visible at minimum width', (
+  testWidgets('task tile opens details on tap', (tester) async {
+    var tapped = false;
+    await tester.pumpWidget(
+      buildTile(task: buildTask(), onTap: () => tapped = true),
+    );
+
+    await tester.tap(find.text('ubuntu-24.04.iso'));
+    await tester.pump();
+
+    expect(tapped, isTrue);
+  });
+
+  testWidgets('selection mode shows a checkbox instead of the status icon', (
     tester,
   ) async {
     await tester.pumpWidget(
-      buildLocalized(
-        DesktopPageHeader(
-          title: 'Instances',
-          actions: [
-            FilledButton.icon(
-              onPressed: () {},
-              icon: const Icon(Icons.add),
-              label: const Text('Add instance'),
-            ),
-          ],
-        ),
-        width: 592,
-      ),
+      buildTile(task: buildTask(), selectionMode: true, isSelected: true),
     );
 
-    expect(tester.takeException(), isNull);
-    expect(find.text('Instances'), findsOneWidget);
-    expect(find.text('Add instance'), findsOneWidget);
-  });
-
-  testWidgets('desktop filter sidebar selects a status filter', (tester) async {
-    CategoryType? selectedCategory;
-    FilterOption? selectedFilter;
-
-    await tester.pumpWidget(
-      buildLocalized(
-        FilterSelector(
-          currentCategoryType: CategoryType.all,
-          selectedFilter: FilterOption.all,
-          selectedInstanceId: null,
-          instanceNames: const {'remote': 'Home server'},
-          instanceIds: const ['remote'],
-          onCategoryChanged: (value) => selectedCategory = value,
-          onFilterChanged: (value) => selectedFilter = value,
-          onInstanceSelected: (_) {},
-        ),
-        width: 190,
-      ),
-    );
-
-    await tester.tap(find.text('Downloading'));
-
-    expect(selectedCategory, CategoryType.byStatus);
-    expect(selectedFilter, FilterOption.active);
-  });
-
-  testWidgets('compact task row exposes desktop selection control', (
-    tester,
-  ) async {
-    var selected = false;
-    final task = DownloadTask(
-      id: 'gid',
-      name: 'linux-distribution.iso',
-      status: DownloadStatus.active,
-      progress: 0.42,
-      downloadSpeed: '12 MiB/s',
-      uploadSpeed: '0 B/s',
-      size: '4 GiB',
-      completedSize: '1.7 GiB',
-      isLocal: true,
-      instanceId: 'builtin',
-    );
-
-    await tester.pumpWidget(
-      buildLocalized(
-        TaskListItem(
-          task: task,
-          instanceNames: const {'builtin': 'Built-in'},
-          onTap: () {},
-          onSelectionToggle: () => selected = true,
-          onTaskUpdated: () {},
-          onOpenDirectory: (_) {},
-        ),
-        width: 400,
-      ),
-    );
-
-    expect(tester.takeException(), isNull);
-    await tester.tap(find.byType(Checkbox));
-    expect(selected, isTrue);
+    expect(find.byType(Checkbox), findsOneWidget);
+    expect(find.byIcon(Icons.file_download), findsNothing);
   });
 }

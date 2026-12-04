@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:provider/provider.dart';
@@ -16,7 +14,6 @@ import '../../services/startup_integration_service.dart';
 import '../../services/update_check_service.dart';
 import '../../utils/logging.dart';
 import '../../widgets/app_card.dart';
-import '../../widgets/desktop_page_header.dart';
 import '../../widgets/section_title.dart';
 import '../../widgets/sized_loading.dart';
 import '../../widgets/synced_tab_controller.dart';
@@ -108,19 +105,12 @@ class _SettingsPageState extends State<SettingsPage>
     final l10n = AppLocalizations.of(context)!;
 
     return Scaffold(
-      body: Column(
-        children: [
-          DesktopPageHeader(title: l10n.settings),
-          Container(
+      appBar: AppBar(
+        title: Text(l10n.settings),
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(46),
+          child: SizedBox(
             width: double.infinity,
-            decoration: BoxDecoration(
-              color: Theme.of(context).colorScheme.surface,
-              border: Border(
-                bottom: BorderSide(
-                  color: Theme.of(context).colorScheme.outlineVariant,
-                ),
-              ),
-            ),
             child: TabBar(
               controller: _tabController,
               dividerHeight: 0,
@@ -132,29 +122,27 @@ class _SettingsPageState extends State<SettingsPage>
                   .toList(growable: false),
             ),
           ),
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-              child: TabBarView(
-                controller: _tabController,
-                children: [
-                  _buildTabView([
-                    _buildBehaviorSection(settings, l10n),
-                    _buildSpeedSection(settings, l10n),
-                    _buildAppearanceSection(settings, l10n),
-                    _buildMaintenanceSection(l10n),
-                  ]),
-                  _buildTabView([
-                    _buildDesktopShellSection(settings, l10n),
-                    if (ProtocolIntegrationService().isSupported)
-                      _buildProtocolSection(settings, l10n),
-                  ]),
-                  _buildAboutTabView(l10n),
-                ],
-              ),
-            ),
-          ),
-        ],
+        ),
+      ),
+      body: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+        child: TabBarView(
+          controller: _tabController,
+          children: [
+            _buildTabView([
+              _buildBehaviorSection(settings, l10n),
+              _buildSpeedSection(settings, l10n),
+              _buildAppearanceSection(settings, l10n),
+              _buildMaintenanceSection(l10n),
+            ]),
+            _buildTabView([
+              _buildDesktopShellSection(settings, l10n),
+              if (ProtocolIntegrationService().isSupported)
+                _buildProtocolSection(settings, l10n),
+            ]),
+            _buildAboutTabView(l10n),
+          ],
+        ),
       ),
     );
   }
@@ -355,13 +343,6 @@ class _SettingsPageState extends State<SettingsPage>
           ),
           onTap: () => _showLanguageDialog(context, settings, l10n),
         ),
-        if (Platform.isWindows || Platform.isLinux || Platform.isMacOS)
-          _buildSwitchTile(
-            title: l10n.hideTitleBar,
-            subtitle: l10n.hideTitleBarTip,
-            value: settings.hideTitleBar,
-            onChanged: (value) => settings.setHideTitleBar(value),
-          ),
       ]),
     );
   }

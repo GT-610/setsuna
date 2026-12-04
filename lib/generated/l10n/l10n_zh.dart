@@ -218,12 +218,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get keepAwakeTip => '存在活动下载时保持系统唤醒；显示器仍可按系统设置关闭';
 
   @override
-  String get hideTitleBar => '隐藏标题栏';
-
-  @override
-  String get hideTitleBarTip => '使用自定义桌面窗口框架来替代系统原生标题栏。';
-
-  @override
   String get appearance => '外观';
 
   @override
@@ -1799,4 +1793,21 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get rpcSecretCopyFailed => '复制 RPC 密钥失败';
+
+  @override
+  String taskCount(String count) {
+    return '$count 个任务';
+  }
+
+  @override
+  String get removeTask => '移除';
+
+  @override
+  String get openInstancePage => '打开实例页';
+
+  @override
+  String get inProgress => '进行中';
+
+  @override
+  String get confirmRemoveSelectedTasks => '确定要移除选中的任务吗？';
 }

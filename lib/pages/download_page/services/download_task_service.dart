@@ -163,7 +163,7 @@ class DownloadTaskService with Loggable {
     } else if (task.status == DownloadStatus.stopped &&
         task.taskStatus == 'complete') {
       label = l10n.completed;
-      color = colorScheme.primaryContainer;
+      color = colorScheme.primary;
     } else {
       switch (task.status) {
         case DownloadStatus.active:
@@ -174,7 +174,7 @@ class DownloadTaskService with Loggable {
           color = colorScheme.secondary;
         case DownloadStatus.stopped:
           label = l10n.stopped;
-          color = colorScheme.errorContainer;
+          color = colorScheme.error;
       }
     }
 
@@ -262,54 +262,58 @@ class DownloadTaskService with Loggable {
     }
   }
 
-  static Future<void> stopTask(
+  /// Removes a task record without conflating the action with pause/stop.
+  ///
+  /// [deleteDownloadedFiles] is opt-in and only applies to local tasks. The
+  /// caller decides whether the user asked to delete files; this method never
+  /// deletes files without that explicit intent.
+  static Future<void> removeTask(
     BuildContext context,
     DownloadTask task,
-    VoidCallback onTaskUpdated,
-  ) async {
+    VoidCallback onTaskUpdated, {
+    bool deleteDownloadedFiles = false,
+  }) async {
     final l10n = AppLocalizations.of(context)!;
     try {
-      final instanceManager = Provider.of<InstanceManager>(
-        context,
-        listen: false,
-      );
-      final deleteDownloadedFiles = shouldSkipDeleteConfirmation(context)
-          ? false
-          : await promptDeleteDownloadedFiles(context, [task]);
-      if (deleteDownloadedFiles == null) {
-        return;
+      var shouldDeleteFiles = deleteDownloadedFiles;
+      if (shouldDeleteFiles && task.isLocal) {
+        final choice = await promptDeleteDownloadedFiles(context, [task]);
+        if (choice == null) {
+          return;
+        }
+        shouldDeleteFiles = choice;
       }
       if (!context.mounted) {
         return;
       }
 
+      final instanceManager = Provider.of<InstanceManager>(
+        context,
+        listen: false,
+      );
       final targetInstance = instanceManager.getInstanceById(task.instanceId);
-      if (targetInstance?.status == ConnectionStatus.connected) {
-        final downloadDataService = Provider.of<DownloadDataService>(
-          context,
-          listen: false,
-        );
-        final client = downloadDataService.clientFor(targetInstance!);
-        final result = await deleteTaskWithClient(
-          client,
-          task,
-          deleteDownloadedFiles: deleteDownloadedFiles,
-        );
-        onTaskUpdated();
-        _scheduleFollowUpRefresh(onTaskUpdated);
-        if (result.hasFileDeletionErrors) {
-          _logger.w(
-            'Task ${task.id} removed with file cleanup warnings: ${result.fileDeletionErrors.join(', ')}',
-          );
-          if (context.mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text(l10n.taskRemovedWithFileWarnings)),
-            );
-          }
-        }
-      } else if (context.mounted) {
+      if (targetInstance?.status != ConnectionStatus.connected) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(l10n.targetInstanceNotConnected)),
+        );
+        return;
+      }
+
+      final downloadDataService = Provider.of<DownloadDataService>(
+        context,
+        listen: false,
+      );
+      final client = downloadDataService.clientFor(targetInstance!);
+      final result = await deleteTaskWithClient(
+        client,
+        task,
+        deleteDownloadedFiles: shouldDeleteFiles,
+      );
+      onTaskUpdated();
+      _scheduleFollowUpRefresh(onTaskUpdated);
+      if (result.hasFileDeletionErrors && context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(l10n.taskRemovedWithFileWarnings)),
         );
       }
     } catch (e, stackTrace) {
@@ -318,7 +322,7 @@ class DownloadTaskService with Loggable {
         return;
       }
       _logger.e(
-        'Failed to stop task ${task.id}',
+        'Failed to remove task ${task.id}',
         error: e,
         stackTrace: stackTrace,
       );
