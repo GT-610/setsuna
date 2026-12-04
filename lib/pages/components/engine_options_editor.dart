@@ -18,6 +18,7 @@ class EngineOptionsEditor extends StatefulWidget {
     this.enabled = true,
     this.onPickDirectory,
     this.showFileOptions = true,
+    this.showSpeedLimits = true,
     this.extraConnectionTiles = const [],
     this.extraNetworkTiles = const [],
     this.extraFileTiles = const [],
@@ -34,6 +35,10 @@ class EngineOptionsEditor extends StatefulWidget {
   /// Hides `auto-file-renaming`/`allow-overwrite` for engines that already
   /// manage those options elsewhere.
   final bool showFileOptions;
+
+  /// The built-in engine edits its limits in the app speed-limit settings, so
+  /// it hides the duplicate speed fields here. Remote engines keep them.
+  final bool showSpeedLimits;
 
   /// Built-in-only tiles: RPC connection, UPnP, session/log paths, reset.
   final List<Widget> extraConnectionTiles;
@@ -174,7 +179,8 @@ class _EngineOptionsEditorState extends State<EngineOptionsEditor> {
                       widget.extraConnectionTiles,
                     ),
                   _section(l10n.transferSection, _transferTiles(l10n)),
-                  _section(l10n.speedLimits, _speedTiles(l10n)),
+                  if (widget.showSpeedLimits)
+                    _section(l10n.speedLimits, _speedTiles(l10n)),
                 ]),
                 _buildTab(l10n, [
                   _section(l10n.btPtSection, _btTiles(l10n)),

@@ -151,6 +151,7 @@ class _BuiltinInstanceSettingsPageState
               enabled: !_isBusy,
               onChanged: (value) => setState(() => _options = value),
               onPickDirectory: _pickDownloadDirectory,
+              showSpeedLimits: false,
               extraConnectionTiles: [
                 _buildRpcPortTile(l10n),
                 _buildRpcSecretTile(l10n),

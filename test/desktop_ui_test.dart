@@ -31,22 +31,34 @@ void main() {
     bool selectionMode = false,
     bool isSelected = false,
     VoidCallback? onTap,
+    bool alignTop = false,
   }) {
     return MaterialApp(
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       home: Scaffold(
-        body: TaskTile(
-          task: task,
-          instanceNames: const {'builtin': 'Built-in'},
-          showInstanceName: false,
-          selectionMode: selectionMode,
-          isSelected: isSelected,
-          showProgressBar: true,
-          onTap: onTap ?? () {},
-          onSelectionToggle: () {},
-          onLongPress: () {},
-          onTaskUpdated: () {},
+        body: Builder(
+          builder: (context) {
+            final tile = TaskTile(
+              task: task,
+              instanceNames: const {'builtin': 'Built-in'},
+              showInstanceName: false,
+              selectionMode: selectionMode,
+              isSelected: isSelected,
+              showProgressBar: true,
+              onTap: onTap ?? () {},
+              onSelectionToggle: () {},
+              onLongPress: () {},
+              onTaskUpdated: () {},
+            );
+            return alignTop
+                ? Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [tile],
+                  )
+                : tile;
+          },
         ),
       ),
     );
@@ -84,5 +96,40 @@ void main() {
 
     expect(find.byType(Checkbox), findsOneWidget);
     expect(find.byIcon(Icons.file_download), findsNothing);
+  });
+
+  testWidgets('task row stays within 96px at 900px width', (tester) async {
+    tester.view.physicalSize = const Size(900, 600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    final base = buildTask();
+    final longName = 'a-very-long-release-filename-' * 8;
+    await tester.pumpWidget(
+      buildTile(
+        alignTop: true,
+        task: DownloadTask(
+          id: base.id,
+          name: longName,
+          status: base.status,
+          progress: base.progress,
+          downloadSpeed: base.downloadSpeed,
+          uploadSpeed: base.uploadSpeed,
+          size: base.size,
+          completedSize: base.completedSize,
+          isLocal: true,
+          instanceId: base.instanceId,
+          dir: base.dir,
+          totalLengthBytes: base.totalLengthBytes,
+          completedLengthBytes: base.completedLengthBytes,
+          downloadSpeedBytes: base.downloadSpeedBytes,
+        ),
+      ),
+    );
+
+    expect(tester.takeException(), isNull);
+    final size = tester.getSize(find.byType(ListTile).first);
+    expect(size.height, lessThanOrEqualTo(96));
+    expect(size.width, lessThanOrEqualTo(900));
   });
 }
