@@ -4,10 +4,12 @@ ThemeData buildDesktopTheme({
   required Color seedColor,
   required Brightness brightness,
 }) {
+  // Keep the default tonal-spot variant: surfaces then carry a light tint of
+  // the user's theme color. `DynamicSchemeVariant.neutral` was tried here and
+  // stripped that tint, which made every surface look washed out.
   final colorScheme = ColorScheme.fromSeed(
     seedColor: seedColor,
     brightness: brightness,
-    dynamicSchemeVariant: DynamicSchemeVariant.neutral,
   );
 
   return ThemeData(
