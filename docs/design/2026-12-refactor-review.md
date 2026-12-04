@@ -32,13 +32,16 @@ Setsuna 现在的实际形态是「AriaNg 的任务管理台 + Motrix 的外壳 
 - 下载页改为 `AppBar` + `SegmentedButton` + `SearchBar` + `ListTile` 行；删除筛选树、任务卡和旧工具栏。
 - 移除不再等于停止：新增 `removeTask`，删除旧的 `stopTask` 删除语义；批量操作只作用于选中项。
 - 移除 `hideTitleBar`、`DesktopPageHeader`、`VirtualWindowFrame`；实例页与设置页改用 `AppBar`。
+- 设置首页改用原生分组控件。限速计划收进展开区，内置引擎设置保留直达入口。
+- 添加任务合并为单一表单，高级设置默认折叠。任务详情保留概览、文件和仅 BitTorrent 显示的 Peer 页。
+- 本地引擎后台启动。下载页空态、底部状态栏和实例条目显示引擎状态，缺失或启动失败时可查看原因并原地重试。
+- 已裁剪文件分类、Tracker 自动同步和失焦自动隐藏。
 
 待办：
 
-- 引擎可用性状态机（Batch 0 剩余）：`unavailable / starting / running / failed` 与首启修复入口。
-- 设置与引擎统一（Batch 4）：共享 `EngineOptions`，删除两套设置页。
-- 添加任务与详情收敛（Batch 3）：单链接框、3 个详情 Tab。
-- 功能裁剪（Batch 5）：文件分类、Tracker 自动同步、UPnP UI 等。
+- 设置与引擎统一（Batch 4）：共享 `EngineOptions`，合并本地与远程引擎选项表单。
+- 功能裁剪（Batch 5）：UPnP UI、远程状态维护入口、文案与 README。
+- 稳定性与发布验收（Batch 6）：后台轮询、RPC 批量请求校验、Windows/macOS 发布回归。
 
 ---
 

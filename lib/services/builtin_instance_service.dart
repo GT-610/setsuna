@@ -48,6 +48,7 @@ class BuiltinInstanceService with Loggable {
   final BuiltinUpnpService _upnpService = BuiltinUpnpService();
   BuiltinInstanceApplyMode _pendingApplyMode = BuiltinInstanceApplyMode.none;
   Future<void> _lifecycleTail = Future<void>.value();
+  int _startupGeneration = 0;
   String? _lastStartError;
   Settings? _settings;
   int? _activeRpcPort;
@@ -75,13 +76,18 @@ class BuiltinInstanceService with Loggable {
       coreDir.createSync(recursive: true);
     }
 
+    _aria2cPath = _resolveAria2ExecutablePath();
+    _aria2ConfPath = p.join(coreDirPath, 'aria2.conf');
+    _pidFile = File(p.join(coreDirPath, 'aria2.pid'));
+  }
+
+  String _resolveAria2ExecutablePath() {
+    final paths = AppPaths.instance;
     final coreDirectory = paths.devCoreDirectory ?? paths.bundledCoreDirectory;
-    _aria2cPath = p.join(
+    return p.join(
       coreDirectory.path,
       'aria2c${Platform.isWindows ? '.exe' : ''}',
     );
-    _aria2ConfPath = p.join(coreDirPath, 'aria2.conf');
-    _pidFile = File(p.join(coreDirPath, 'aria2.pid'));
   }
 
   String _getSettingsFilePath() {
@@ -134,6 +140,10 @@ class BuiltinInstanceService with Loggable {
       BuiltinEngineConfiguration(_readSettingsSnapshot(), AppPaths.instance);
 
   String? validateBuiltinFiles() {
+    if (!isRunning()) {
+      // Retry may follow provisioning a debug core while this window is open.
+      _aria2cPath = _resolveAria2ExecutablePath();
+    }
     final requiredFiles = <({String label, String path})>[
       (label: 'aria2c', path: _aria2cPath!),
       (label: 'aria2.conf', path: _aria2ConfPath!),
@@ -251,9 +261,14 @@ class BuiltinInstanceService with Loggable {
     return completer.future;
   }
 
-  Future<bool> startInstance() => _serializeLifecycle(_startInstance);
+  Future<bool> startInstance() {
+    final generation = _startupGeneration;
+    return _serializeLifecycle(() => _startInstance(generation));
+  }
 
-  Future<bool> _startInstance() async {
+  Future<bool> _startInstance(int generation) async {
+    if (generation != _startupGeneration) return false;
+
     try {
       _isConnected = false;
       _lastStartError = null;
@@ -333,6 +348,9 @@ class BuiltinInstanceService with Loggable {
         rpcPortOverride: resolvedRpcPort,
         useRecoveryPaths: recoveredFromPortCollision,
       );
+      // Fast exit can bypass the lifecycle queue while we are resolving a
+      // port or probing capabilities. Do not spawn after it has begun.
+      if (generation != _startupGeneration) return false;
       final process = await Process.start(
         _aria2cPath!,
         args,
@@ -343,11 +361,19 @@ class BuiltinInstanceService with Loggable {
         ),
         includeParentEnvironment: false,
       );
+      if (generation != _startupGeneration) {
+        process.kill();
+        return false;
+      }
       _aria2Process = process;
       _managedPid = process.pid;
       _activeRpcPort = resolvedRpcPort;
       try {
         await _persistManagedPid(process.pid);
+        if (generation != _startupGeneration) {
+          await _deletePidFileIfMatches(process.pid);
+          return false;
+        }
         if (!await ProcessLifecycleService.instance.attachToAppLifecycle(
           process.pid,
         )) {
@@ -403,6 +429,7 @@ class BuiltinInstanceService with Loggable {
     // in-flight start/stop could add seconds to quitting. The engine is
     // terminated immediately, and the OS Job Object reaps any straggler.
     if (fast) {
+      _startupGeneration++;
       return _stopInstance(fast: true);
     }
     return _serializeLifecycle(() => _stopInstance(fast: false));

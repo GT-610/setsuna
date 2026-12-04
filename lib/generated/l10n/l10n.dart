@@ -134,17 +134,35 @@ abstract class AppLocalizations {
   /// **'Waiting: {count}'**
   String waitingTasks(Object count);
 
-  /// No description provided for @builtinInstanceConnectFailed.
+  /// No description provided for @builtinEngineUnavailable.
   ///
   /// In en, this message translates to:
-  /// **'Built-in Instance Connection Failed'**
-  String get builtinInstanceConnectFailed;
+  /// **'Local engine unavailable'**
+  String get builtinEngineUnavailable;
 
-  /// No description provided for @builtinInstanceConnectFailedTip.
+  /// No description provided for @builtinEngineStarting.
   ///
   /// In en, this message translates to:
-  /// **'Built-in instance connection failed, only remote features available'**
-  String get builtinInstanceConnectFailedTip;
+  /// **'Starting local engine…'**
+  String get builtinEngineStarting;
+
+  /// No description provided for @builtinEngineRunning.
+  ///
+  /// In en, this message translates to:
+  /// **'Local engine running'**
+  String get builtinEngineRunning;
+
+  /// No description provided for @builtinEngineFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Local engine failed'**
+  String get builtinEngineFailed;
+
+  /// No description provided for @builtinEngineStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start local engine'**
+  String get builtinEngineStart;
 
   /// No description provided for @ok.
   ///
@@ -2173,18 +2191,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No connected instances are available for this action.'**
   String get noConnectedInstancesForAction;
-
-  /// No description provided for @noConnectedInstancesTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'No connected instances. Connect an instance to view tasks.'**
-  String get noConnectedInstancesTitle;
-
-  /// No description provided for @combinedTaskListHint.
-  ///
-  /// In en, this message translates to:
-  /// **'The download list combines tasks from the built-in instance and any connected remote instances.'**
-  String get combinedTaskListHint;
 
   /// No description provided for @noTasksTitle.
   ///

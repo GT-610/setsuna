@@ -2,7 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../generated/l10n/l10n.dart';
+import '../../../models/aria2_instance.dart';
+import '../../../models/builtin_engine_availability.dart';
 import '../../../services/instance_manager.dart';
+import '../../../utils/builtin_engine_labels.dart';
 import '../models/download_task.dart';
 import 'task_tile.dart';
 
@@ -43,49 +46,11 @@ class TaskListView extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
-    final connectedCount = context
-        .read<InstanceManager>()
-        .getConnectedInstances()
-        .length;
+    final manager = context.watch<InstanceManager>();
+    final connectedCount = manager.getConnectedInstances().length;
 
-    if (connectedCount == 0) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                Icons.cloud_off_outlined,
-                size: 56,
-                color: colorScheme.onSurfaceVariant,
-              ),
-              const SizedBox(height: 16),
-              Text(
-                l10n.noConnectedInstancesTitle,
-                style: theme.textTheme.titleMedium,
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 8),
-              Text(
-                l10n.combinedTaskListHint,
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: colorScheme.onSurfaceVariant,
-                ),
-                textAlign: TextAlign.center,
-              ),
-              if (onOpenInstancePage != null) ...[
-                const SizedBox(height: 20),
-                FilledButton.icon(
-                  onPressed: onOpenInstancePage,
-                  icon: const Icon(Icons.dns_outlined),
-                  label: Text(l10n.openInstancePage),
-                ),
-              ],
-            ],
-          ),
-        ),
-      );
+    if (connectedCount == 0 && tasks.isEmpty) {
+      return _buildEngineEmptyState(context, manager);
     }
 
     if (tasks.isEmpty) {
@@ -126,6 +91,7 @@ class TaskListView extends StatelessWidget {
       );
     }
 
+    final showInstanceName = manager.getRefreshableInstances().length > 1;
     return ListView.separated(
       padding: EdgeInsets.zero,
       itemCount: tasks.length,
@@ -135,7 +101,7 @@ class TaskListView extends StatelessWidget {
         return TaskTile(
           task: task,
           instanceNames: instanceNames,
-          showInstanceName: connectedCount > 1,
+          showInstanceName: showInstanceName,
           selectionMode: selectionMode,
           isSelected: selectedTaskKeys.contains(task.key),
           showProgressBar: showProgressBar,
@@ -145,6 +111,78 @@ class TaskListView extends StatelessWidget {
           onTaskUpdated: onTaskUpdated,
         );
       },
+    );
+  }
+
+  Widget _buildEngineEmptyState(BuildContext context, InstanceManager manager) {
+    final l10n = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    final availability = manager.builtinEngineAvailability;
+    final builtin = manager.getBuiltinInstance();
+    final reconnecting = builtin?.status == ConnectionStatus.reconnecting;
+    final busy =
+        reconnecting || availability == BuiltinEngineAvailability.starting;
+    final error = builtin?.errorMessage;
+    final canStart =
+        builtin != null &&
+        (availability == BuiltinEngineAvailability.unavailable ||
+            availability == BuiltinEngineAvailability.failed);
+
+    return Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(24),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 440),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (busy)
+                const CircularProgressIndicator()
+              else
+                Icon(
+                  Icons.cloud_off_outlined,
+                  size: 48,
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              const SizedBox(height: 16),
+              Text(
+                reconnecting ? l10n.connecting : availability.label(l10n),
+                style: theme.textTheme.titleMedium,
+                textAlign: TextAlign.center,
+              ),
+              if (!busy && error != null && error.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                Text(error, textAlign: TextAlign.center),
+              ],
+              if (canStart || onOpenInstancePage != null) ...[
+                const SizedBox(height: 16),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  alignment: WrapAlignment.center,
+                  children: [
+                    if (canStart)
+                      FilledButton.icon(
+                        onPressed: () => manager.connectInstance(builtin),
+                        icon: const Icon(Icons.play_arrow),
+                        label: Text(
+                          error?.isNotEmpty == true
+                              ? l10n.retry
+                              : l10n.builtinEngineStart,
+                        ),
+                      ),
+                    if (onOpenInstancePage != null)
+                      TextButton(
+                        onPressed: onOpenInstancePage,
+                        child: Text(l10n.openInstancePage),
+                      ),
+                  ],
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

@@ -33,12 +33,19 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get builtinInstanceConnectFailed =>
-      'Built-in Instance Connection Failed';
+  String get builtinEngineUnavailable => 'Local engine unavailable';
 
   @override
-  String get builtinInstanceConnectFailedTip =>
-      'Built-in instance connection failed, only remote features available';
+  String get builtinEngineStarting => 'Starting local engine…';
+
+  @override
+  String get builtinEngineRunning => 'Local engine running';
+
+  @override
+  String get builtinEngineFailed => 'Local engine failed';
+
+  @override
+  String get builtinEngineStart => 'Start local engine';
 
   @override
   String get ok => 'OK';
@@ -1166,14 +1173,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get noConnectedInstancesForAction =>
       'No connected instances are available for this action.';
-
-  @override
-  String get noConnectedInstancesTitle =>
-      'No connected instances. Connect an instance to view tasks.';
-
-  @override
-  String get combinedTaskListHint =>
-      'The download list combines tasks from the built-in instance and any connected remote instances.';
 
   @override
   String get noTasksTitle => 'No tasks';

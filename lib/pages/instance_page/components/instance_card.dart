@@ -3,9 +3,11 @@ import 'package:provider/provider.dart';
 
 import '../../../../generated/l10n/l10n.dart';
 import '../../../../models/aria2_instance.dart';
+import '../../../../models/builtin_engine_availability.dart';
 import '../../../../models/settings.dart';
 import '../../../../services/instance_manager.dart';
 import '../../../../services/settings_service.dart';
+import '../../../../utils/builtin_engine_labels.dart';
 import '../../builtin_instance_settings_page.dart';
 
 class InstanceCard extends StatefulWidget {
@@ -114,8 +116,9 @@ class _InstanceCardState extends State<InstanceCard> {
   Chip _getStatusChip(
     BuildContext context,
     ConnectionStatus status,
-    ColorScheme colorScheme,
-  ) {
+    ColorScheme colorScheme, {
+    String? labelOverride,
+  }) {
     final l10n = AppLocalizations.of(context)!;
     late final String label;
     late final Color backgroundColor;
@@ -158,10 +161,16 @@ class _InstanceCardState extends State<InstanceCard> {
                   child: CircularProgressIndicator(strokeWidth: 2),
                 ),
                 const SizedBox(width: 4),
-                Text(label, style: TextStyle(fontSize: 12, color: textColor)),
+                Text(
+                  labelOverride ?? label,
+                  style: TextStyle(fontSize: 12, color: textColor),
+                ),
               ],
             )
-          : Text(label, style: TextStyle(fontSize: 12, color: textColor)),
+          : Text(
+              labelOverride ?? label,
+              style: TextStyle(fontSize: 12, color: textColor),
+            ),
       backgroundColor: backgroundColor,
       padding: EdgeInsets.zero,
       visualDensity: VisualDensity.compact,
@@ -244,8 +253,8 @@ class _InstanceCardState extends State<InstanceCard> {
           return _buildInlineTextAction(
             context,
             onPressed: onPressed,
-            icon: Icons.link,
-            label: l10n.connect,
+            icon: Icons.play_arrow,
+            label: l10n.builtinEngineStart,
           );
         case ConnectionStatus.failed:
           return _buildInlineTextAction(
@@ -261,7 +270,9 @@ class _InstanceCardState extends State<InstanceCard> {
             context,
             onPressed: null,
             icon: Icons.link,
-            label: l10n.connecting,
+            label: status == ConnectionStatus.connecting
+                ? l10n.builtinEngineStarting
+                : l10n.connecting,
             loading: true,
           );
         default:
@@ -310,6 +321,17 @@ class _InstanceCardState extends State<InstanceCard> {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final l10n = AppLocalizations.of(context)!;
+    final availability = widget.instance.type == InstanceType.builtin
+        ? context.select<InstanceManager, BuiltinEngineAvailability>(
+            (manager) => manager.builtinEngineAvailability,
+          )
+        : null;
+    final status = availability == BuiltinEngineAvailability.unavailable
+        ? ConnectionStatus.disconnected
+        : widget.instance.status;
+    final localLabel = status == ConnectionStatus.reconnecting
+        ? null
+        : availability?.label(l10n);
     final builtinVersionText =
         widget.instance.version != null && widget.instance.version!.isNotEmpty
         ? l10n.aria2Version(widget.instance.version!)
@@ -348,12 +370,9 @@ class _InstanceCardState extends State<InstanceCard> {
                           height: 24,
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
-                            color: _getStatusColor(
-                              widget.instance.status,
-                              colorScheme,
-                            ),
+                            color: _getStatusColor(status, colorScheme),
                           ),
-                          child: _getStatusIcon(widget.instance.status),
+                          child: _getStatusIcon(status),
                         ),
                         const SizedBox(width: 10),
                         Expanded(
@@ -390,7 +409,12 @@ class _InstanceCardState extends State<InstanceCard> {
                     ),
                   ),
                   const SizedBox(width: 10),
-                  _getStatusChip(context, widget.instance.status, colorScheme),
+                  _getStatusChip(
+                    context,
+                    status,
+                    colorScheme,
+                    labelOverride: localLabel,
+                  ),
                 ],
               ),
               const SizedBox(height: 8),

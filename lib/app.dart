@@ -7,11 +7,13 @@ import 'package:window_manager/window_manager.dart';
 import 'constants/app_branding.dart';
 import 'generated/l10n/l10n.dart';
 import 'models/aria2_instance.dart';
+import 'models/builtin_engine_availability.dart';
 import 'models/settings.dart';
 import 'pages/download_page/download_page.dart';
 import 'pages/download_page/enums.dart';
 import 'pages/download_page/models/download_task.dart';
 import 'pages/instance_page/instance_page.dart';
+import 'utils/builtin_engine_labels.dart';
 import 'utils/format_utils.dart';
 import 'utils/windows_font_theme.dart';
 import 'pages/settings_page/settings_page.dart';
@@ -154,9 +156,8 @@ class _HomeWrapperState extends State<_HomeWrapper> with Loggable {
     );
     await instanceManager.initialize();
 
-    if (mounted) {
-      unawaited(UpdateCheckService().autoCheckIfNeeded(settings, context));
-    }
+    if (!mounted) return;
+    unawaited(UpdateCheckService().autoCheckIfNeeded(settings, context));
 
     setState(() {
       _isInitialized = true;
@@ -220,7 +221,6 @@ class _MainWindowState extends State<MainWindow> with WindowListener, Loggable {
   Settings? _settings;
   bool _isQuitting = false;
   int _shellSettingsGeneration = 0;
-  bool _hasShownBuiltinFailureDialog = false;
   bool _hasResumedTasks = false;
   final DesktopProgressService _desktopProgressService =
       DesktopProgressService();
@@ -377,21 +377,6 @@ class _MainWindowState extends State<MainWindow> with WindowListener, Loggable {
     unawaited(_applyShellSettings());
   }
 
-  void _showBuiltinConnectionFailedDialog(BuildContext ctx) {
-    final l10n = AppLocalizations.of(ctx)!;
-    showDialog(
-      context: ctx,
-      barrierDismissible: false,
-      builder: (ctx) => AlertDialog(
-        title: Text(l10n.builtinInstanceConnectFailed),
-        content: Text(l10n.builtinInstanceConnectFailedTip),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(l10n.ok)),
-        ],
-      ),
-    );
-  }
-
   Future<void> _resumePausedTasksOnLaunch(
     InstanceManager instanceManager,
     DownloadDataService downloadDataService,
@@ -456,18 +441,6 @@ class _MainWindowState extends State<MainWindow> with WindowListener, Loggable {
           );
         }
       }
-    }
-
-    // Show failure dialog once when builtin fails
-    if (_hasShownBuiltinFailureDialog) return;
-    final builtinInstance = instanceManager.getInstanceById('builtin');
-    if (builtinInstance != null &&
-        builtinInstance.status == ConnectionStatus.failed) {
-      _hasShownBuiltinFailureDialog = true;
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted) return;
-        _showBuiltinConnectionFailedDialog(context);
-      });
     }
   }
 
@@ -1018,31 +991,40 @@ class _StatusBarContent extends StatelessWidget {
     final connectedCount = context.select<InstanceManager, int>(
       (manager) => manager.getConnectedInstances().length,
     );
+    final availability = context
+        .select<InstanceManager, BuiltinEngineAvailability>(
+          (manager) => manager.builtinEngineAvailability,
+        );
+    final localLabel = availability.label(l10n);
+    final connectionIcon = switch (availability) {
+      BuiltinEngineAvailability.unavailable => Icons.cloud_off_outlined,
+      BuiltinEngineAvailability.starting => Icons.sync,
+      BuiltinEngineAvailability.running => Icons.cloud_done_outlined,
+      BuiltinEngineAvailability.failed => Icons.error_outline,
+    };
 
     return Row(
       children: [
         const SizedBox(width: 4),
         TextButton.icon(
           onPressed: onOpenInstancePage,
-          icon: Icon(
-            connectedCount == 0
-                ? Icons.cloud_off_outlined
-                : Icons.cloud_done_outlined,
-            size: 15,
-          ),
+          icon: Icon(connectionIcon, size: 15),
           label: Text(
             connectedCount == 0
-                ? l10n.notConnected
-                : '${l10n.connected}: $connectedCount',
+                ? localLabel
+                : '$localLabel · ${l10n.connected}: $connectedCount',
           ),
           style: TextButton.styleFrom(
             visualDensity: VisualDensity.compact,
             padding: const EdgeInsets.symmetric(horizontal: 8),
             minimumSize: const Size(0, 34),
             tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-            foregroundColor: connectedCount == 0
-                ? colorScheme.onSurfaceVariant
-                : colorScheme.primary,
+            foregroundColor: switch (availability) {
+              BuiltinEngineAvailability.failed => colorScheme.error,
+              BuiltinEngineAvailability.unavailable =>
+                colorScheme.onSurfaceVariant,
+              _ => colorScheme.primary,
+            },
             textStyle: theme.textTheme.labelMedium,
           ),
         ),

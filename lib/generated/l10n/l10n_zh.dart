@@ -33,10 +33,19 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get builtinInstanceConnectFailed => '内建实例连接失败';
+  String get builtinEngineUnavailable => '本地引擎不可用';
 
   @override
-  String get builtinInstanceConnectFailedTip => '内建实例连接失败，仅远程功能可用';
+  String get builtinEngineStarting => '正在启动本地引擎…';
+
+  @override
+  String get builtinEngineRunning => '本地引擎运行中';
+
+  @override
+  String get builtinEngineFailed => '本地引擎故障';
+
+  @override
+  String get builtinEngineStart => '启动本地引擎';
 
   @override
   String get ok => '确定';
@@ -1125,12 +1134,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get noConnectedInstancesForAction => '没有可用于此操作的已连接实例。';
-
-  @override
-  String get noConnectedInstancesTitle => '没有已连接的实例。连接一个实例后即可查看任务。';
-
-  @override
-  String get combinedTaskListHint => '下载列表会合并内建实例与所有已连接远程实例的任务。';
 
   @override
   String get noTasksTitle => '暂无任务';

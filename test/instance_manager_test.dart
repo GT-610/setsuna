@@ -1,9 +1,16 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
+import 'package:setsuna/generated/l10n/l10n.dart';
 import 'package:setsuna/models/aria2_instance.dart';
+import 'package:setsuna/models/builtin_engine_availability.dart';
+import 'package:setsuna/pages/download_page/components/task_list_view.dart';
 import 'package:setsuna/repositories/instance_repository.dart';
+import 'package:setsuna/services/builtin_instance_service.dart';
 import 'package:setsuna/services/instance_manager.dart';
 
 class _Repository extends InstanceRepository {
@@ -12,6 +19,10 @@ class _Repository extends InstanceRepository {
   bool failDelete = false;
   final saved = <List<Aria2Instance>>[];
   final deleted = <String>[];
+  @override
+  Future<InstanceLoadResult> load() async =>
+      const InstanceLoadResult(instances: [], credentialsBlocked: false);
+
   @override
   Future<void> save(
     List<Aria2Instance> values, {
@@ -27,6 +38,54 @@ class _Repository extends InstanceRepository {
     if (failDelete) throw StateError('cleanup failed');
     deleted.add(id);
   }
+}
+
+class _BuiltinEngine implements BuiltinInstanceService {
+  _BuiltinEngine({this.port = 16800});
+
+  final int port;
+  String? validationError;
+  @override
+  String? lastStartError;
+  bool running = false;
+  final startup = Completer<bool>();
+
+  @override
+  String? validateBuiltinFiles() => validationError;
+
+  @override
+  Future<bool> startInstance() async {
+    running = await startup.future;
+    return running;
+  }
+
+  @override
+  Aria2Instance getBuiltinInstanceConfig() => Aria2Instance(
+    id: 'builtin',
+    name: 'Local',
+    type: InstanceType.builtin,
+    protocol: 'http',
+    host: '127.0.0.1',
+    port: port,
+  );
+
+  @override
+  bool isRunning() => running;
+
+  @override
+  void onConnected() {}
+
+  @override
+  Future<bool> stopInstance({bool fast = false}) async {
+    running = false;
+    return true;
+  }
+
+  @override
+  void dispose() {}
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 Aria2Instance _instance(String id, {int port = 6800}) => Aria2Instance(
@@ -180,6 +239,116 @@ void main() {
       expect(manager.instances.single.status, ConnectionStatus.connected);
       await manager.disconnectInstance(instance);
       expect(manager.instances.single.status, ConnectionStatus.disconnected);
+    },
+  );
+
+  testWidgets('missing local core shows repair, and retry reflects progress', (
+    tester,
+  ) async {
+    final engine = _BuiltinEngine()..validationError = 'Missing aria2 core';
+    final manager = InstanceManager(
+      repository: _Repository(),
+      builtinInstanceService: engine,
+    );
+    addTearDown(manager.dispose);
+    await manager.initialize();
+    await tester.pumpWidget(
+      ChangeNotifierProvider.value(
+        value: manager,
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: TaskListView(
+              tasks: const [],
+              instanceNames: const {},
+              selectedTaskKeys: const {},
+              hasActiveViewFilters: false,
+              showProgressBar: true,
+              selectionMode: false,
+              onTaskTap: (_) {},
+              onTaskLongPress: (_) {},
+              onTaskSelectionToggle: (_) {},
+              onTaskUpdated: () {},
+              onAddTask: () {},
+              onOpenInstancePage: () {},
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Local engine unavailable'), findsOneWidget);
+    expect(find.text('Missing aria2 core'), findsOneWidget);
+    expect(find.byType(AlertDialog), findsNothing);
+
+    engine.validationError = null;
+    await tester.tap(find.text('Retry'));
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('Starting local engine…'), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.text('Retry'), findsNothing);
+    expect(find.text('Open instances'), findsOneWidget);
+
+    engine.lastStartError = 'Unable to launch aria2';
+    engine.startup.complete(false);
+    await tester.pumpAndSettle();
+    expect(find.text('Local engine failed'), findsOneWidget);
+    expect(find.text('Unable to launch aria2'), findsOneWidget);
+    expect(find.text('Retry'), findsOneWidget);
+  });
+
+  test(
+    'loads profiles while local engine is starting and detects exit',
+    () async {
+      final previousOverrides = HttpOverrides.current;
+      HttpOverrides.global = null;
+      addTearDown(() => HttpOverrides.global = previousOverrides);
+      final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      addTearDown(() => server.close(force: true));
+      server.listen((request) async {
+        final body = jsonDecode(await utf8.decoder.bind(request).join());
+        request.response.write(
+          jsonEncode({
+            'jsonrpc': '2.0',
+            'id': body['id'],
+            'result': {'version': '2.5.5'},
+          }),
+        );
+        await request.response.close();
+      });
+      final engine = _BuiltinEngine(port: server.port);
+      final manager = InstanceManager(
+        repository: _Repository(),
+        builtinInstanceService: engine,
+      );
+      addTearDown(manager.dispose);
+      await manager.initialize();
+      expect(
+        manager.builtinEngineAvailability,
+        BuiltinEngineAvailability.starting,
+      );
+      final connection = manager.connectInstance(manager.getBuiltinInstance()!);
+      engine.startup.complete(true);
+      expect(await connection, isTrue);
+      expect(
+        manager.builtinEngineAvailability,
+        BuiltinEngineAvailability.running,
+      );
+      expect(manager.getPreferredTargetInstance()?.id, 'builtin');
+
+      engine.running = false;
+      manager.updateConnectionHealth(
+        'builtin',
+        isStale: true,
+        consecutiveFailures: 2,
+      );
+      expect(
+        manager.builtinEngineAvailability,
+        BuiltinEngineAvailability.failed,
+      );
+      expect(manager.getPreferredTargetInstance(), isNull);
     },
   );
 }
