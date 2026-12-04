@@ -144,6 +144,24 @@ class _SettingsPageState extends State<SettingsPage>
               title: l10n.about,
               child: _buildAboutContent(l10n),
             ),
+            _SettingsSection(
+              title: l10n.diagnostics,
+              child: _buildSettingsGroup([
+                _buildTextCardTile(
+                  title: l10n.checkForUpdates,
+                  trailing: _isCheckingForUpdates
+                      ? SizedLoading.small
+                      : const Icon(Icons.refresh_rounded),
+                  onTap: _isCheckingForUpdates ? null : _checkForUpdates,
+                ),
+                _buildTextCardTile(
+                  title: l10n.viewLogs,
+                  subtitle: Text(l10n.viewLogsTip),
+                  trailing: const Icon(Icons.article_outlined),
+                  onTap: _openLogPage,
+                ),
+              ]),
+            ),
           ]),
         ],
       ),
@@ -468,19 +486,6 @@ class _SettingsPageState extends State<SettingsPage>
     return _SettingsSection(
       title: l10n.maintenance,
       child: _buildSettingsGroup([
-        _buildTextCardTile(
-          title: l10n.checkForUpdates,
-          trailing: _isCheckingForUpdates
-              ? SizedLoading.small
-              : const Icon(Icons.refresh_rounded),
-          onTap: _isCheckingForUpdates ? null : _checkForUpdates,
-        ),
-        _buildTextCardTile(
-          title: l10n.viewLogs,
-          subtitle: Text(l10n.viewLogsTip),
-          trailing: const Icon(Icons.article_outlined),
-          onTap: _openLogPage,
-        ),
         _buildWidgetCardTile(
           title: Text(
             l10n.resetAppSettings,

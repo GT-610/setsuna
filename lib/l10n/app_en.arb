@@ -105,6 +105,7 @@
   "resetAppSettingsAction": "Reset settings",
   "resetAppSettingsSuccess": "App settings were reset to defaults.",
   "about": "About",
+  "diagnostics": "Diagnostics",
   "aboutProjectDescription": "Setsuna is a desktop aria2 client with built-in and remote instance management, remote settings and maintenance tools, and everyday download workflows for URI, Torrent, and Metalink tasks.",
   "author": "Author",
   "sourceCode": "Source Code",

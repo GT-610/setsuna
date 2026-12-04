@@ -638,6 +638,12 @@ abstract class AppLocalizations {
   /// **'About'**
   String get about;
 
+  /// No description provided for @diagnostics.
+  ///
+  /// In en, this message translates to:
+  /// **'Diagnostics'**
+  String get diagnostics;
+
   /// No description provided for @aboutProjectDescription.
   ///
   /// In en, this message translates to:

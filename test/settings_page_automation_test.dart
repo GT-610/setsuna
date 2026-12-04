@@ -44,6 +44,11 @@ void main() {
     );
   });
 
+  Future<void> openTab(WidgetTester tester, String label) async {
+    await tester.tap(find.widgetWithText(Tab, label));
+    await tester.pumpAndSettle();
+  }
+
   Future<Settings> pumpSettingsPage(
     WidgetTester tester, {
     Map<String, dynamic>? values,
@@ -130,6 +135,7 @@ void main() {
       updateCheckService: _FailedUpdateCheckService(),
     );
 
+    await openTab(tester, 'About');
     final checkTile = find.text('Check for updates');
     await tester.ensureVisible(checkTile);
     await tester.pumpAndSettle();
@@ -147,6 +153,7 @@ void main() {
     final service = _PendingUpdateCheckService();
     await pumpSettingsPage(tester, updateCheckService: service);
 
+    await openTab(tester, 'About');
     final checkTile = find.text('Check for updates');
     await tester.ensureVisible(checkTile);
     await tester.pumpAndSettle();
