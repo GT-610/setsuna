@@ -33,6 +33,7 @@ import 'services/update_check_service.dart';
 import 'services/single_instance_service.dart';
 import 'theme/desktop_theme.dart';
 import 'utils/logging.dart';
+import 'widgets/animated_indexed_stack.dart';
 import 'widgets/sized_loading.dart';
 
 class MyApp extends StatelessWidget {
@@ -942,7 +943,7 @@ class _MainWindowState extends State<MainWindow> with WindowListener, Loggable {
           ),
           const VerticalDivider(width: 1),
           Expanded(
-            child: IndexedStack(index: _selectedIndex, children: pages),
+            child: AnimatedIndexedStack(index: _selectedIndex, children: pages),
           ),
         ],
       ),
