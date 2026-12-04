@@ -93,22 +93,8 @@ class _SettingsPageState extends State<SettingsPage>
       return;
     }
     setState(() {
-      _versionLabel = _formatVersionLabel(
-        version: packageInfo.version,
-        buildNumber: packageInfo.buildNumber,
-      );
+      _versionLabel = 'v${packageInfo.version}';
     });
-  }
-
-  String _formatVersionLabel({
-    required String version,
-    required String buildNumber,
-  }) {
-    final normalizedBuildNumber = buildNumber.trim();
-    if (normalizedBuildNumber.isEmpty) {
-      return 'v$version';
-    }
-    return 'v$version (rev $normalizedBuildNumber)';
   }
 
   @override
@@ -555,10 +541,8 @@ class _SettingsPageState extends State<SettingsPage>
   }
 
   Widget _buildAboutContent(AppLocalizations l10n) {
-    final repositoryUrl = Uri.parse('https://github.com/GT-610/aria2-desktop');
-    final issuesUrl = Uri.parse(
-      'https://github.com/GT-610/aria2-desktop/issues',
-    );
+    final repositoryUrl = Uri.parse(GithubIds.repositoryUrl);
+    final issuesUrl = Uri.parse(GithubIds.issuesUrl);
     return Padding(
       padding: const EdgeInsets.all(13),
       child: Column(

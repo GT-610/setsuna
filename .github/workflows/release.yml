@@ -6,7 +6,9 @@ env:
   FLUTTER_VERSION: "3.47.9"
 
 on:
-  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
 
 permissions:
   contents: read
@@ -17,14 +19,13 @@ concurrency:
 
 jobs:
   prepare:
-    name: Prepare release
-    if: github.ref == 'refs/heads/main'
+    name: Validate release tag
     runs-on: ubuntu-latest
     outputs:
-      version_name: ${{ steps.version.outputs.version_name }}
+      version: ${{ steps.version.outputs.version }}
       build_number: ${{ steps.version.outputs.build_number }}
-      tag_name: ${{ steps.version.outputs.tag_name }}
-      release_name: ${{ steps.version.outputs.release_name }}
+      tag: ${{ steps.version.outputs.tag }}
+      prerelease: ${{ steps.version.outputs.prerelease }}
 
     steps:
       - name: Checkout
@@ -32,31 +33,99 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Resolve release version
+      - name: Validate tag and resolve version
         id: version
         shell: bash
+        env:
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
         run: |
           set -euo pipefail
 
-          COMMIT_COUNT="$(git rev-list --count HEAD)"
-          REVISION=0
+          tag="$GITHUB_REF_NAME"
 
-          while git rev-parse -q --verify "refs/tags/v1.0.${COMMIT_COUNT}+${REVISION}" >/dev/null; do
-            REVISION=$((REVISION + 1))
-          done
+          if [[ ! "$tag" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::Tag '$tag' is not a semantic version tag. Use vMAJOR.MINOR.PATCH or vMAJOR.MINOR.PATCH-PRERELEASE."
+            exit 1
+          fi
 
-          VERSION_NAME="1.0.${COMMIT_COUNT}"
-          TAG_NAME="v${VERSION_NAME}+${REVISION}"
-          RELEASE_NAME="v${COMMIT_COUNT} (rev ${REVISION})"
+          declared="$(awk -F': *' '/^version:/{print $2; exit}' pubspec.yaml)"
+          if [[ -z "$declared" ]]; then
+            echo "::error::Could not read the version from pubspec.yaml."
+            exit 1
+          fi
 
-          echo "version_name=${VERSION_NAME}" >> "$GITHUB_OUTPUT"
-          echo "build_number=${REVISION}" >> "$GITHUB_OUTPUT"
-          echo "tag_name=${TAG_NAME}" >> "$GITHUB_OUTPUT"
-          echo "release_name=${RELEASE_NAME}" >> "$GITHUB_OUTPUT"
+          version="${declared%%+*}"
+          build_number="${declared#*+}"
+          if [[ "$build_number" == "$declared" ]]; then
+            echo "::error::pubspec.yaml version '$declared' is missing the +BUILD suffix."
+            exit 1
+          fi
+          if [[ ! "$build_number" =~ ^[1-9][0-9]*$ ]]; then
+            echo "::error::Build number '$build_number' must be a positive integer."
+            exit 1
+          fi
+          if [[ "v$version" != "$tag" ]]; then
+            echo "::error::Tag '$tag' does not match pubspec.yaml version '$declared' (expected 'v$version')."
+            exit 1
+          fi
+
+          git fetch --no-tags origin "$DEFAULT_BRANCH"
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" FETCH_HEAD; then
+            echo "::error::Tag '$tag' points at a commit that is not on '$DEFAULT_BRANCH'. Release tags must be created on the default branch."
+            exit 1
+          fi
+
+          if [[ "$version" == *-* ]]; then
+            prerelease=true
+          else
+            prerelease=false
+          fi
+
+          echo "Releasing $tag (version $version, build $build_number, prerelease $prerelease)"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "build_number=$build_number" >> "$GITHUB_OUTPUT"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "prerelease=$prerelease" >> "$GITHUB_OUTPUT"
+
+  verify:
+    name: Analyze and test
+    needs: prepare
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Install analysis dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libsecret-1-dev
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Check formatting
+        run: dart format --output=none --set-exit-if-changed lib test tool/*.dart
+
+      - name: Analyze project source
+        run: flutter analyze --fatal-infos --fatal-warnings
+
+      - name: Run tests
+        run: flutter test
 
   build-windows:
     name: Windows x64
-    needs: prepare
+    needs:
+      - prepare
+      - verify
     runs-on: windows-latest
 
     steps:
@@ -75,7 +144,7 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           .\tool\build_windows_release.ps1 `
-            -BuildName '${{ needs.prepare.outputs.version_name }}' `
+            -BuildName '${{ needs.prepare.outputs.version }}' `
             -BuildNumber '${{ needs.prepare.outputs.build_number }}'
 
       - name: Create Windows archive
@@ -84,7 +153,7 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $releaseDir = "${{ github.workspace }}\build\windows\x64\runner\Release"
           $outputDir = "${{ github.workspace }}\dist"
-          $archive = Join-Path $outputDir "Setsuna_${{ needs.prepare.outputs.tag_name }}_windows_x64.zip"
+          $archive = Join-Path $outputDir "Setsuna_${{ needs.prepare.outputs.tag }}_windows_x64.zip"
           New-Item -ItemType Directory -Force -Path $outputDir | Out-Null
           Compress-Archive -Path "$releaseDir\*" -DestinationPath $archive -Force
 
@@ -98,7 +167,9 @@ jobs:
 
   build-macos:
     name: macOS ${{ matrix.artifact_arch }}
-    needs: prepare
+    needs:
+      - prepare
+      - verify
     runs-on: ${{ matrix.runner }}
     strategy:
       fail-fast: false
@@ -179,9 +250,9 @@ jobs:
           chmod +x tool/prepare_aria2_next.sh tool/package_macos_release.sh
           tool/package_macos_release.sh \
             '${{ matrix.core_target }}' \
-            '${{ needs.prepare.outputs.version_name }}' \
+            '${{ needs.prepare.outputs.version }}' \
             '${{ needs.prepare.outputs.build_number }}' \
-            '${{ needs.prepare.outputs.tag_name }}' \
+            '${{ needs.prepare.outputs.tag }}' \
             '${{ matrix.artifact_arch }}' \
             '${{ github.workspace }}/dist'
 
@@ -195,7 +266,9 @@ jobs:
 
   build-linux:
     name: Linux ${{ matrix.artifact_arch }}
-    needs: prepare
+    needs:
+      - prepare
+      - verify
     runs-on: ${{ matrix.runner }}
     strategy:
       fail-fast: false
@@ -262,9 +335,9 @@ jobs:
             '${{ matrix.flutter_target }}' \
             '${{ matrix.bundle_arch }}' \
             '${{ matrix.deb_arch }}' \
-            '${{ needs.prepare.outputs.version_name }}' \
+            '${{ needs.prepare.outputs.version }}' \
             '${{ needs.prepare.outputs.build_number }}' \
-            '${{ needs.prepare.outputs.tag_name }}' \
+            '${{ needs.prepare.outputs.tag }}' \
             '${{ matrix.artifact_arch }}' \
             '${{ github.workspace }}/dist'
 
@@ -300,18 +373,18 @@ jobs:
         shell: bash
         run: |
           cd dist
-          sha256sum Setsuna_* > "Setsuna_${{ needs.prepare.outputs.tag_name }}_checksums.sha256"
+          sha256sum Setsuna_* > "Setsuna_${{ needs.prepare.outputs.tag }}_checksums.sha256"
 
       - name: Publish GitHub release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ needs.prepare.outputs.tag_name }}
-          target_commitish: ${{ github.sha }}
-          name: ${{ needs.prepare.outputs.release_name }}
+          tag_name: ${{ needs.prepare.outputs.tag }}
+          name: ${{ needs.prepare.outputs.tag }}
+          prerelease: ${{ needs.prepare.outputs.prerelease == 'true' }}
           files: dist/*
           generate_release_notes: true
           body: |
-            This release bundles the pinned Aria2 Next engine for each supported desktop target.
+            Setsuna ${{ needs.prepare.outputs.version }} bundles the pinned Aria2 Next engine for each supported desktop target.
 
             macOS packages are notarized when the release signing secrets are
             configured. Otherwise, they are ad hoc-signed and may require a

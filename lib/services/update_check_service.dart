@@ -14,7 +14,7 @@ import '../utils/logging.dart';
 final _logger = taggedLogger('UpdateCheckService');
 
 /// GitHub repository slug releases are fetched from.
-const String kUpdateCheckRepo = '${GithubIds.author}/aria2-desktop';
+const String kUpdateCheckRepo = GithubIds.slug;
 
 /// Result of comparing the local app version with a release tag.
 enum UpdateCheckStatus { upToDate, updateAvailable, failed, selfBuild }
@@ -40,28 +40,109 @@ class UpdateCheckResult {
   bool get isSelfBuild => status == UpdateCheckStatus.selfBuild;
 }
 
-/// Compares dotted numeric versions; returns true when [remote] is newer.
+/// Compares semantic versions; returns true when [remote] is newer than
+/// [local].
+///
+/// Build metadata (`+1`) is ignored, pre-release identifiers follow semver
+/// precedence, and a stable release outranks a pre-release of the same
+/// version. Short versions are padded with zeros, so `1.2` equals `1.2.0`.
 bool isNewerVersion(String local, String remote) {
-  List<int> parse(String value) => value
-      .trim()
-      .replaceFirst(RegExp(r'^[vV]'), '')
-      .split(RegExp(r'[.+-]'))
-      .map((part) => int.tryParse(part) ?? 0)
-      .toList(growable: false);
+  final comparison = _ParsedVersion.compare(
+    _ParsedVersion.parse(local),
+    _ParsedVersion.parse(remote),
+  );
+  return comparison < 0;
+}
 
-  final localParts = parse(local);
-  final remoteParts = parse(remote);
-  final length = localParts.length > remoteParts.length
-      ? localParts.length
-      : remoteParts.length;
-  for (var i = 0; i < length; i++) {
-    final l = i < localParts.length ? localParts[i] : 0;
-    final r = i < remoteParts.length ? remoteParts[i] : 0;
-    if (r != l) {
-      return r > l;
+/// The parts of a semantic version that affect ordering.
+class _ParsedVersion {
+  const _ParsedVersion(this.core, this.preRelease);
+
+  /// Numeric `MAJOR.MINOR.PATCH` components.
+  final List<int> core;
+
+  /// Dot-separated pre-release identifiers; empty for a stable release.
+  final List<String> preRelease;
+
+  static _ParsedVersion parse(String value) {
+    var text = value.trim();
+    if (text.startsWith('v') || text.startsWith('V')) {
+      text = text.substring(1);
     }
+    final buildIndex = text.indexOf('+');
+    if (buildIndex >= 0) {
+      text = text.substring(0, buildIndex);
+    }
+    final preIndex = text.indexOf('-');
+    final coreText = preIndex >= 0 ? text.substring(0, preIndex) : text;
+    final preText = preIndex >= 0 ? text.substring(preIndex + 1) : '';
+    final core = coreText
+        .split('.')
+        .map((part) => int.tryParse(part) ?? 0)
+        .toList(growable: false);
+    final preRelease = preText.isEmpty
+        ? const <String>[]
+        : preText
+              .split('.')
+              .where((part) => part.isNotEmpty)
+              .toList(growable: false);
+    return _ParsedVersion(core, preRelease);
   }
-  return false;
+
+  static int compare(_ParsedVersion a, _ParsedVersion b) {
+    final coreLength = a.core.length > b.core.length
+        ? a.core.length
+        : b.core.length;
+    for (var i = 0; i < coreLength; i++) {
+      final left = i < a.core.length ? a.core[i] : 0;
+      final right = i < b.core.length ? b.core[i] : 0;
+      if (left != right) {
+        return left < right ? -1 : 1;
+      }
+    }
+    if (a.preRelease.isEmpty && b.preRelease.isEmpty) {
+      return 0;
+    }
+    if (a.preRelease.isEmpty) {
+      return 1;
+    }
+    if (b.preRelease.isEmpty) {
+      return -1;
+    }
+    final preLength = a.preRelease.length > b.preRelease.length
+        ? a.preRelease.length
+        : b.preRelease.length;
+    for (var i = 0; i < preLength; i++) {
+      if (i >= a.preRelease.length) {
+        return -1;
+      }
+      if (i >= b.preRelease.length) {
+        return 1;
+      }
+      final left = a.preRelease[i];
+      final right = b.preRelease[i];
+      final leftNumber = int.tryParse(left);
+      final rightNumber = int.tryParse(right);
+      if (leftNumber != null && rightNumber != null) {
+        if (leftNumber != rightNumber) {
+          return leftNumber < rightNumber ? -1 : 1;
+        }
+        continue;
+      }
+      // Numeric identifiers sort below alphanumeric ones.
+      if (leftNumber != null) {
+        return -1;
+      }
+      if (rightNumber != null) {
+        return 1;
+      }
+      final result = left.compareTo(right);
+      if (result != 0) {
+        return result < 0 ? -1 : 1;
+      }
+    }
+    return 0;
+  }
 }
 
 /// Checks GitHub Releases for a newer version of Setsuna.

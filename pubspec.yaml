@@ -4,8 +4,10 @@ description: "Setsuna is a cross-platform Aria2 download manager built with Flut
 # Private package - not published to pub.dev
 publish_to: 'none'
 
-# Source builds are non-release by default; CI injects the real version.
-version: 0.0.0+0
+# Single source of truth for the app version. Release tags must match the
+# version name without the suffix (for example tag `v1.1.0` for `1.1.0+1`).
+# Bump the build number on every release.
+version: 1.1.0+1
 
 environment:
   sdk: ^3.10.4

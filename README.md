@@ -110,33 +110,57 @@ Use the checked-in helpers instead of reusing an existing `build/` directory.
 On Windows:
 
 ```powershell
-.\tool\build_windows_release.ps1 -BuildName 1.0.0 -BuildNumber 0
+.\tool\build_windows_release.ps1 -BuildName 1.1.0 -BuildNumber 1
 ```
 
 On macOS for local package validation:
 
 ```bash
 MACOS_AD_HOC_SIGNING=true \
-  tool/package_macos_release.sh macos-arm64 1.0.0 0 local arm64 dist
+  tool/package_macos_release.sh macos-arm64 1.1.0 1 local arm64 dist
 ```
 
 On Linux x64:
 
 ```bash
 tool/package_linux_release.sh \
-  linux-x64 linux-x64 x64 amd64 1.0.0 0 local x64 dist
+  linux-x64 linux-x64 x64 amd64 1.1.0 1 local x64 dist
 ```
 
 On Linux ARM64:
 
 ```bash
 tool/package_linux_release.sh \
-  linux-arm64 linux-arm64 arm64 arm64 1.0.0 0 local arm64 dist
+  linux-arm64 linux-arm64 arm64 arm64 1.1.0 1 local arm64 dist
 ```
 
 Runtime settings, logs, and session files are rejected from every release
 artifact. GitHub Actions publishes a Windows x64 ZIP, Apple Silicon and Intel
 macOS DMGs, and Linux x64/ARM64 tarballs and Debian packages.
+
+### Releasing
+
+`pubspec.yaml` is the single source of truth for the version. `1.1.0+1` means
+version name `1.1.0` and build number `1`; build numbers increment on every
+release. Pushing a matching tag builds and publishes all platforms:
+
+```bash
+# 1. Bump the version in pubspec.yaml (for example to 1.1.1+2) and commit it.
+# 2. Tag the commit and push the tag.
+git tag v1.1.1
+git push origin v1.1.1
+```
+
+The workflow rejects tags that do not match `pubspec.yaml`, tags whose commit is
+not on the default branch, and non-positive build numbers. It checks formatting,
+analysis, and tests before building, then publishes a GitHub release named after
+the tag with generated release notes and a SHA-256 checksum file.
+
+Tags with a pre-release suffix such as `v1.2.0-rc.1` are published as
+pre-releases. The in-app update check reads `/releases/latest`, which excludes
+pre-releases, so stable users are never prompted to install one. Releases stay
+in order across the migration from the old commit-count tags: `1.1.0` sorts
+above every `1.0.x` release, so installed copies still detect the update.
 
 When all of these GitHub Actions secrets are configured, published macOS
 packages use Developer ID signing and Apple notarization:
