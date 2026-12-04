@@ -10,6 +10,7 @@
   "builtinEngineStarting": "正在启动本地引擎…",
   "builtinEngineRunning": "本地引擎运行中",
   "builtinEngineFailed": "本地引擎故障",
+  "engineStartingWait": "本地引擎正在启动，请稍候重试。",
   "builtinEngineStart": "启动本地引擎",
   "notConnected": "未连接",
   "connecting": "连接中",

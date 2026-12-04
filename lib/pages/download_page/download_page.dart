@@ -10,6 +10,7 @@ import '../../generated/l10n/l10n.dart';
 import '../../models/settings.dart';
 import '../../services/aria2_rpc_client.dart';
 import '../../services/download_data_service.dart';
+import '../../models/builtin_engine_availability.dart';
 import '../../services/instance_manager.dart';
 import '../../services/protocol_integration_service.dart';
 import '../../utils/logging.dart';
@@ -1036,10 +1037,15 @@ class DownloadPageState extends State<DownloadPage>
     final defaultTarget = instanceManager.getPreferredTargetInstance();
 
     if (targetInstances.isEmpty) {
+      final engineStarting =
+          instanceManager.builtinEngineAvailability ==
+          BuiltinEngineAvailability.starting;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            initialUri == null
+            engineStarting
+                ? l10n.engineStartingWait
+                : initialUri == null
                 ? l10n.connectBeforeAddingTasks
                 : l10n.connectBeforeHandlingExternalLink,
           ),

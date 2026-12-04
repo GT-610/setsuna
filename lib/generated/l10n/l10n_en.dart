@@ -45,6 +45,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get builtinEngineFailed => 'Local engine failed';
 
   @override
+  String get engineStartingWait =>
+      'The local engine is starting. Try again in a moment.';
+
+  @override
   String get builtinEngineStart => 'Start local engine';
 
   @override

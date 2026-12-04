@@ -10,6 +10,7 @@
   "builtinEngineStarting": "Starting local engine…",
   "builtinEngineRunning": "Local engine running",
   "builtinEngineFailed": "Local engine failed",
+  "engineStartingWait": "The local engine is starting. Try again in a moment.",
   "builtinEngineStart": "Start local engine",
   "notConnected": "Not Connected",
   "connecting": "Connecting",

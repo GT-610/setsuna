@@ -158,6 +158,12 @@ abstract class AppLocalizations {
   /// **'Local engine failed'**
   String get builtinEngineFailed;
 
+  /// No description provided for @engineStartingWait.
+  ///
+  /// In en, this message translates to:
+  /// **'The local engine is starting. Try again in a moment.'**
+  String get engineStartingWait;
+
   /// No description provided for @builtinEngineStart.
   ///
   /// In en, this message translates to:

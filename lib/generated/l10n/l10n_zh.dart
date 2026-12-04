@@ -45,6 +45,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get builtinEngineFailed => '本地引擎故障';
 
   @override
+  String get engineStartingWait => '本地引擎正在启动，请稍候重试。';
+
+  @override
   String get builtinEngineStart => '启动本地引擎';
 
   @override
