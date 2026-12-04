@@ -150,7 +150,7 @@ class _InstanceCardState extends State<InstanceCard> {
           _buildPrimaryAction(l10n, status),
           PopupMenuButton<_InstanceMenuAction>(
             tooltip: l10n.moreActions,
-            onSelected: (action) => _handleMenuAction(action, status),
+            onSelected: _handleMenuAction,
             itemBuilder: (context) => [
               if (_isBuiltin)
                 PopupMenuItem(
@@ -222,7 +222,7 @@ class _InstanceCardState extends State<InstanceCard> {
     );
   }
 
-  void _handleMenuAction(_InstanceMenuAction action, ConnectionStatus status) {
+  void _handleMenuAction(_InstanceMenuAction action) {
     switch (action) {
       case _InstanceMenuAction.settings:
         if (_isBuiltin) {
