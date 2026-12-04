@@ -10,7 +10,6 @@ import '../../../generated/l10n/l10n.dart';
 import '../../../models/aria2_instance.dart';
 import '../../../services/protocol_integration_service.dart';
 import '../../../utils/logging.dart';
-import '../../../widgets/synced_tab_controller.dart';
 import '../utils/add_task_options.dart';
 import 'directory_picker.dart';
 
@@ -22,7 +21,6 @@ class AddTaskDialog extends StatefulWidget {
   final String? initialUri;
   final String? initialTorrentFilePath;
   final String? initialMetalinkFilePath;
-  final int initialTabIndex;
   final bool initialShowDownloadsAfterAdd;
   final Future<bool> Function(
     String taskType,
@@ -42,7 +40,6 @@ class AddTaskDialog extends StatefulWidget {
     this.initialUri,
     this.initialTorrentFilePath,
     this.initialMetalinkFilePath,
-    this.initialTabIndex = 0,
     required this.initialShowDownloadsAfterAdd,
     required this.onAddTask,
   });
@@ -51,8 +48,7 @@ class AddTaskDialog extends StatefulWidget {
   State<AddTaskDialog> createState() => _AddTaskDialogState();
 }
 
-class _AddTaskDialogState extends State<AddTaskDialog>
-    with Loggable, SingleTickerProviderStateMixin {
+class _AddTaskDialogState extends State<AddTaskDialog> with Loggable {
   String saveLocation = '';
   final TextEditingController uriController = TextEditingController();
   final TextEditingController outputFileNameController =
@@ -64,8 +60,6 @@ class _AddTaskDialogState extends State<AddTaskDialog>
   final TextEditingController cookieController = TextEditingController();
   final TextEditingController proxyController = TextEditingController();
 
-  late final TabController _tabController;
-  bool showAdvancedOptions = false;
   bool _isSubmitting = false;
   bool _hasAttemptedClipboardAutofill = false;
   bool continueDownloads = true;
@@ -81,12 +75,6 @@ class _AddTaskDialogState extends State<AddTaskDialog>
   @override
   void initState() {
     super.initState();
-    _tabController = SyncedTabController(
-      length: 3,
-      initialIndex: widget.initialTabIndex,
-      vsync: this,
-    )..addListener(_handleTabChanged);
-
     _selectedTargetInstanceId =
         widget.defaultTargetInstanceId ??
         (widget.targetInstances.isNotEmpty
@@ -106,11 +94,9 @@ class _AddTaskDialogState extends State<AddTaskDialog>
       selectedMetalinkFilePath = widget.initialMetalinkFilePath!.trim();
     }
 
-    if (_tabController.index == 0) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        unawaited(_maybeAutofillUriFromClipboard());
-      });
-    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      unawaited(_maybeAutofillUriFromClipboard());
+    });
     WidgetsBinding.instance.addPostFrameCallback((_) {
       unawaited(_syncSaveLocationFromSelectedTarget(force: true));
     });
@@ -118,9 +104,6 @@ class _AddTaskDialogState extends State<AddTaskDialog>
 
   @override
   void dispose() {
-    _tabController
-      ..removeListener(_handleTabChanged)
-      ..dispose();
     uriController.dispose();
     outputFileNameController.dispose();
     splitController.dispose();
@@ -132,22 +115,11 @@ class _AddTaskDialogState extends State<AddTaskDialog>
     super.dispose();
   }
 
-  void _handleTabChanged() {
-    if (!mounted || _tabController.indexIsChanging) {
-      return;
-    }
-
-    setState(() {});
-    if (_tabController.index == 0) {
-      unawaited(_maybeAutofillUriFromClipboard());
-    }
-  }
-
-  String get _currentTaskType => switch (_tabController.index) {
-    1 => 'torrent',
-    2 => 'metalink',
-    _ => 'uri',
-  };
+  String get _currentTaskType => selectedTorrentFilePath != null
+      ? 'torrent'
+      : selectedMetalinkFilePath != null
+      ? 'metalink'
+      : 'uri';
 
   Map<String, dynamic>? _buildTaskOptions(AppLocalizations l10n) {
     try {
@@ -175,6 +147,8 @@ class _AddTaskDialogState extends State<AddTaskDialog>
 
   Future<void> _maybeAutofillUriFromClipboard() async {
     if (_hasAttemptedClipboardAutofill ||
+        selectedTorrentFilePath != null ||
+        selectedMetalinkFilePath != null ||
         (widget.initialUri != null && widget.initialUri!.trim().isNotEmpty) ||
         uriController.text.trim().isNotEmpty) {
       return;
@@ -297,6 +271,7 @@ class _AddTaskDialogState extends State<AddTaskDialog>
       if (result != null) {
         setState(() {
           selectedTorrentFilePath = result.files.single.path;
+          selectedMetalinkFilePath = null;
         });
       }
     } catch (e, stackTrace) {
@@ -315,6 +290,7 @@ class _AddTaskDialogState extends State<AddTaskDialog>
       if (result != null) {
         setState(() {
           selectedMetalinkFilePath = result.files.single.path;
+          selectedTorrentFilePath = null;
         });
       }
     } catch (e, stackTrace) {
@@ -326,7 +302,7 @@ class _AddTaskDialogState extends State<AddTaskDialog>
     }
   }
 
-  Future<void> _submitCurrentTab() async {
+  Future<void> _submitCurrentTask() async {
     await _submitTask(_currentTaskType);
   }
 
@@ -489,102 +465,77 @@ class _AddTaskDialogState extends State<AddTaskDialog>
 
   bool get _hasAvailableTargets => widget.targetInstances.isNotEmpty;
 
-  Widget _buildCurrentTabContent(AppLocalizations l10n) {
-    return SizedBox(
-      height: 180,
-      child: TabBarView(
-        controller: _tabController,
-        physics: _isSubmitting ? const NeverScrollableScrollPhysics() : null,
-        children: [
-          SingleChildScrollView(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                TextField(
-                  controller: uriController,
-                  enabled: !_isSubmitting,
-                  minLines: 3,
-                  maxLines: 4,
-                  decoration: InputDecoration(
-                    labelText: l10n.urlOrMagnetLink,
-                    hintText: l10n.enterOneOrMoreLinks,
-                  ),
-                ),
-                const SizedBox(height: 10),
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: _TaskDialogButton(
-                    label: l10n.pasteFromClipboard,
-                    icon: Icons.paste,
-                    onPressed: _isSubmitting ? null : _pasteFromClipboard,
-                  ),
-                ),
-                CheckboxListTile(
-                  value: selectFilesAfterMetadata,
-                  onChanged: _isSubmitting
-                      ? null
-                      : (value) {
-                          setState(
-                            () => selectFilesAfterMetadata = value ?? false,
-                          );
-                        },
-                  controlAffinity: ListTileControlAffinity.leading,
-                  contentPadding: EdgeInsets.zero,
-                  dense: true,
-                  title: Text(l10n.selectFilesAfterMetadata),
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  l10n.uriSupportHint,
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
-              ],
+  Widget _buildPrimaryContent(AppLocalizations l10n) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        TextField(
+          controller: uriController,
+          enabled: !_isSubmitting,
+          minLines: 3,
+          maxLines: 4,
+          decoration: InputDecoration(
+            labelText: l10n.urlOrMagnetLink,
+            hintText: l10n.enterOneOrMoreLinks,
+          ),
+        ),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          runSpacing: 4,
+          children: [
+            TextButton.icon(
+              onPressed: _isSubmitting ? null : _selectTorrentFile,
+              icon: const Icon(Icons.file_open),
+              label: Text(l10n.selectTorrentFile),
             ),
+            TextButton.icon(
+              onPressed: _isSubmitting ? null : _selectMetalinkFile,
+              icon: const Icon(Icons.file_open),
+              label: Text(l10n.selectMetalinkFile),
+            ),
+            TextButton.icon(
+              onPressed: _isSubmitting ? null : _pasteFromClipboard,
+              icon: const Icon(Icons.paste),
+              label: Text(l10n.pasteFromClipboard),
+            ),
+          ],
+        ),
+        if (selectedTorrentFilePath != null)
+          _buildSelectedFileRow(
+            selectedTorrentFilePath!,
+            icon: Icons.file_download_outlined,
+            onClear: () => setState(() => selectedTorrentFilePath = null),
           ),
-          _buildFileTabContent(
-            l10n: l10n,
-            selectButtonText: l10n.selectTorrentFile,
-            selectedFilePath: selectedTorrentFilePath,
-            onSelect: _selectTorrentFile,
+        if (selectedMetalinkFilePath != null)
+          _buildSelectedFileRow(
+            selectedMetalinkFilePath!,
+            icon: Icons.link,
+            onClear: () => setState(() => selectedMetalinkFilePath = null),
           ),
-          _buildFileTabContent(
-            l10n: l10n,
-            selectButtonText: l10n.selectMetalinkFile,
-            selectedFilePath: selectedMetalinkFilePath,
-            onSelect: _selectMetalinkFile,
-          ),
-        ],
-      ),
+      ],
     );
   }
 
-  Widget _buildFileTabContent({
-    required AppLocalizations l10n,
-    required String selectButtonText,
-    required String? selectedFilePath,
-    required Future<void> Function() onSelect,
+  Widget _buildSelectedFileRow(
+    String path, {
+    required IconData icon,
+    required VoidCallback onClear,
   }) {
-    return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Icon(Icons.file_open, size: 48),
-          const SizedBox(height: 12),
-          _TaskDialogButton(
-            label: selectButtonText,
-            icon: Icons.upload_file,
-            onPressed: _isSubmitting ? null : onSelect,
-          ),
-          const SizedBox(height: 12),
-          if (selectedFilePath != null)
-            Text(
-              l10n.selectedFile(
-                selectedFilePath.split(Platform.pathSeparator).last,
-              ),
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-        ],
+    final l10n = AppLocalizations.of(context)!;
+    return ListTile(
+      contentPadding: EdgeInsets.zero,
+      dense: true,
+      leading: Icon(icon),
+      title: Text(
+        l10n.selectedFile(path.split(Platform.pathSeparator).last),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      ),
+      trailing: IconButton(
+        tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
+        onPressed: _isSubmitting ? null : onClear,
+        icon: const Icon(Icons.close),
       ),
     );
   }
@@ -701,103 +652,77 @@ class _AddTaskDialogState extends State<AddTaskDialog>
     );
   }
 
-  Widget _buildAdvancedToggle(AppLocalizations l10n) {
-    return SwitchListTile(
-      contentPadding: EdgeInsets.zero,
-      value: showAdvancedOptions,
-      onChanged: _isSubmitting
-          ? null
-          : (value) {
-              setState(() {
-                showAdvancedOptions = value;
-              });
-            },
-      title: Text(l10n.showAdvancedOptions),
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.zero),
-    );
-  }
-
-  Widget _buildBasicActions(AppLocalizations l10n) {
-    return Column(
-      children: [
-        _buildShowDownloadsAfterAddSwitch(l10n),
-        _buildAdvancedToggle(l10n),
-      ],
-    );
-  }
-
   Widget _buildAdvancedSection(AppLocalizations l10n) {
-    if (!showAdvancedOptions) {
-      return const SizedBox.shrink();
-    }
-
-    return Padding(
-      padding: const EdgeInsets.only(top: 12),
-      child: Column(
-        children: [
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            value: continueDownloads,
-            onChanged: _isSubmitting
-                ? null
-                : (value) {
-                    setState(() {
-                      continueDownloads = value;
-                    });
-                  },
-            title: Text(l10n.continueUnfinishedDownloads),
-          ),
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            value: autoFileRenaming,
-            onChanged: _isSubmitting
-                ? null
-                : (value) {
-                    setState(() {
-                      autoFileRenaming = value;
-                    });
-                  },
-            title: Text(l10n.autoRenameFiles),
-          ),
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            value: allowOverwrite,
-            onChanged: _isSubmitting
-                ? null
-                : (value) {
-                    setState(() {
-                      allowOverwrite = value;
-                    });
-                  },
-            title: Text(l10n.allowOverwrite),
-          ),
-          TextField(
-            controller: userAgentController,
-            enabled: !_isSubmitting,
-            decoration: InputDecoration(labelText: l10n.userAgent),
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            controller: authorizationController,
-            enabled: !_isSubmitting,
-            decoration: InputDecoration(labelText: l10n.authorization),
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            controller: refererController,
-            enabled: !_isSubmitting,
-            decoration: InputDecoration(labelText: l10n.referer),
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            controller: cookieController,
-            enabled: !_isSubmitting,
-            decoration: InputDecoration(labelText: l10n.cookie),
-          ),
-          const SizedBox(height: 12),
-          _buildProxyField(l10n),
-        ],
-      ),
+    return ExpansionTile(
+      enabled: !_isSubmitting,
+      tilePadding: EdgeInsets.zero,
+      childrenPadding: const EdgeInsets.only(bottom: 12),
+      title: Text(l10n.showAdvancedOptions),
+      children: [
+        _buildOutputAndSplitFields(l10n),
+        const SizedBox(height: 12),
+        _buildShowDownloadsAfterAddSwitch(l10n),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          value: continueDownloads,
+          onChanged: _isSubmitting
+              ? null
+              : (value) => setState(() => continueDownloads = value),
+          title: Text(l10n.continueUnfinishedDownloads),
+        ),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          value: autoFileRenaming,
+          onChanged: _isSubmitting
+              ? null
+              : (value) => setState(() => autoFileRenaming = value),
+          title: Text(l10n.autoRenameFiles),
+        ),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          value: allowOverwrite,
+          onChanged: _isSubmitting
+              ? null
+              : (value) => setState(() => allowOverwrite = value),
+          title: Text(l10n.allowOverwrite),
+        ),
+        CheckboxListTile(
+          value: selectFilesAfterMetadata,
+          onChanged: _isSubmitting
+              ? null
+              : (value) =>
+                    setState(() => selectFilesAfterMetadata = value ?? false),
+          controlAffinity: ListTileControlAffinity.leading,
+          contentPadding: EdgeInsets.zero,
+          dense: true,
+          title: Text(l10n.selectFilesAfterMetadata),
+        ),
+        TextField(
+          controller: userAgentController,
+          enabled: !_isSubmitting,
+          decoration: InputDecoration(labelText: l10n.userAgent),
+        ),
+        const SizedBox(height: 12),
+        TextField(
+          controller: authorizationController,
+          enabled: !_isSubmitting,
+          decoration: InputDecoration(labelText: l10n.authorization),
+        ),
+        const SizedBox(height: 12),
+        TextField(
+          controller: refererController,
+          enabled: !_isSubmitting,
+          decoration: InputDecoration(labelText: l10n.referer),
+        ),
+        const SizedBox(height: 12),
+        TextField(
+          controller: cookieController,
+          enabled: !_isSubmitting,
+          decoration: InputDecoration(labelText: l10n.cookie),
+        ),
+        const SizedBox(height: 12),
+        _buildProxyField(l10n),
+      ],
     );
   }
 
@@ -811,10 +736,10 @@ class _AddTaskDialogState extends State<AddTaskDialog>
     final dialog = CallbackShortcuts(
       bindings: {
         const SingleActivator(LogicalKeyboardKey.enter, control: true): () {
-          unawaited(_submitCurrentTab());
+          unawaited(_submitCurrentTask());
         },
         const SingleActivator(LogicalKeyboardKey.enter, meta: true): () {
-          unawaited(_submitCurrentTab());
+          unawaited(_submitCurrentTask());
         },
       },
       child: Focus(
@@ -828,19 +753,6 @@ class _AddTaskDialogState extends State<AddTaskDialog>
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  TabBar(
-                    controller: _tabController,
-                    physics: _isSubmitting
-                        ? const NeverScrollableScrollPhysics()
-                        : null,
-                    tabs: [
-                      Tab(text: l10n.uriTab),
-                      Tab(text: l10n.torrentTab),
-                      Tab(text: l10n.metalinkTab),
-                    ],
-                    indicatorSize: TabBarIndicatorSize.tab,
-                  ),
-                  const SizedBox(height: 12),
                   Flexible(
                     child: Scrollbar(
                       child: SingleChildScrollView(
@@ -848,7 +760,7 @@ class _AddTaskDialogState extends State<AddTaskDialog>
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            _buildCurrentTabContent(l10n),
+                            _buildPrimaryContent(l10n),
                             const SizedBox(height: 4),
                             const Divider(),
                             const SizedBox(height: 8),
@@ -866,39 +778,41 @@ class _AddTaskDialogState extends State<AddTaskDialog>
                               ),
                               const SizedBox(height: 12),
                             ],
-                            DropdownButtonFormField<String>(
-                              initialValue: _selectedTargetInstanceId,
-                              decoration: InputDecoration(
-                                labelText: l10n.targetInstance,
+                            if (widget.targetInstances.length > 1) ...[
+                              DropdownButtonFormField<String>(
+                                initialValue: _selectedTargetInstanceId,
+                                decoration: InputDecoration(
+                                  labelText: l10n.targetInstance,
+                                ),
+                                items: widget.targetInstances.map((instance) {
+                                  final label =
+                                      instance.type == InstanceType.builtin
+                                      ? l10n.builtInInstance(instance.name)
+                                      : instance.name;
+                                  return DropdownMenuItem(
+                                    value: instance.id,
+                                    child: Text(label),
+                                  );
+                                }).toList(),
+                                onChanged: (value) {
+                                  if (_isSubmitting) {
+                                    return;
+                                  }
+                                  setState(() {
+                                    _selectedTargetInstanceId = value;
+                                  });
+                                  unawaited(
+                                    _syncSaveLocationFromSelectedTarget(
+                                      force: true,
+                                    ),
+                                  );
+                                },
                               ),
-                              items: widget.targetInstances.map((instance) {
-                                final label =
-                                    instance.type == InstanceType.builtin
-                                    ? l10n.builtInInstance(instance.name)
-                                    : instance.name;
-                                return DropdownMenuItem(
-                                  value: instance.id,
-                                  child: Text(label),
-                                );
-                              }).toList(),
-                              onChanged: (value) {
-                                if (_isSubmitting) {
-                                  return;
-                                }
-                                setState(() {
-                                  _selectedTargetInstanceId = value;
-                                });
-                                unawaited(
-                                  _syncSaveLocationFromSelectedTarget(
-                                    force: true,
-                                  ),
-                                );
-                              },
-                            ),
-                            const SizedBox(height: 8),
+                              const SizedBox(height: 8),
+                            ],
                             DirectoryPicker(
                               initialDirectory: saveLocation,
-                              labelText: '',
+                              labelText: l10n.saveLocation,
                               onDirectoryChanged: (newLocation) {
                                 if (_isSubmitting) {
                                   return;
@@ -916,12 +830,7 @@ class _AddTaskDialogState extends State<AddTaskDialog>
                                 }
                               },
                             ),
-                            const SizedBox(height: 4),
-                            const Divider(),
                             const SizedBox(height: 8),
-                            _buildOutputAndSplitFields(l10n),
-                            const SizedBox(height: 4),
-                            _buildBasicActions(l10n),
                             _buildAdvancedSection(l10n),
                           ],
                         ),
@@ -941,7 +850,7 @@ class _AddTaskDialogState extends State<AddTaskDialog>
             ),
             FilledButton(
               onPressed: _hasAvailableTargets && !_isSubmitting
-                  ? () => unawaited(_submitCurrentTab())
+                  ? () => unawaited(_submitCurrentTask())
                   : null,
               child: Text(MaterialLocalizations.of(context).okButtonLabel),
             ),
@@ -950,47 +859,5 @@ class _AddTaskDialogState extends State<AddTaskDialog>
       ),
     );
     return PopScope(canPop: !_isSubmitting, child: dialog);
-  }
-}
-
-class _TaskDialogButton extends StatelessWidget {
-  const _TaskDialogButton({
-    required this.label,
-    required this.icon,
-    required this.onPressed,
-  });
-
-  final String label;
-  final IconData icon;
-  final VoidCallback? onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final foregroundColor = onPressed == null
-        ? colorScheme.onSurface.withValues(alpha: 0.38)
-        : null;
-    return InkWell(
-      onTap: onPressed,
-      borderRadius: BorderRadius.circular(13),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 13, horizontal: 20),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, color: foregroundColor),
-            const SizedBox(width: 20),
-            Text(
-              label,
-              style: TextStyle(
-                color: foregroundColor,
-                fontSize: 16,
-                fontWeight: FontWeight.w400,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
   }
 }

@@ -83,4 +83,54 @@ void main() {
     ]);
     expect(find.byType(AddTaskDialog), findsNothing);
   });
+
+  testWidgets('unified form shows a selected torrent source', (tester) async {
+    tester.view.physicalSize = const Size(1400, 1200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => showDialog<void>(
+                context: context,
+                builder: (_) => AddTaskDialog(
+                  targetInstances: [
+                    Aria2Instance(
+                      id: 'local',
+                      name: 'Local',
+                      type: InstanceType.builtin,
+                      protocol: 'http',
+                      host: 'localhost',
+                      port: 6800,
+                    ),
+                  ],
+                  defaultTargetInstanceId: 'local',
+                  initialTorrentFilePath: '/downloads/sample.torrent',
+                  initialShowDownloadsAfterAdd: false,
+                  onAddTask:
+                      (type, uri, dir, content, target, options, show) async =>
+                          true,
+                ),
+              ),
+              child: const Text('Open'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Open'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(TabBar), findsNothing);
+    expect(find.byType(DropdownButtonFormField<String>), findsNothing);
+    expect(find.byType(ExpansionTile), findsOneWidget);
+    expect(find.text('Show advanced options'), findsOneWidget);
+    expect(find.text('Selected: sample.torrent'), findsOneWidget);
+  });
 }

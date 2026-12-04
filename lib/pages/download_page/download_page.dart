@@ -1016,7 +1016,6 @@ class DownloadPageState extends State<DownloadPage>
               lowercasePath.endsWith('.meta4')
           ? selectedPath
           : null,
-      initialTabIndex: lowercasePath.endsWith('.torrent') ? 1 : 2,
     );
   }
 
@@ -1025,7 +1024,6 @@ class DownloadPageState extends State<DownloadPage>
     String? initialUri,
     String? initialTorrentFilePath,
     String? initialMetalinkFilePath,
-    int initialTabIndex = 0,
   }) async {
     final pageContext = context;
     final l10n = AppLocalizations.of(context)!;
@@ -1059,7 +1057,6 @@ class DownloadPageState extends State<DownloadPage>
           initialUri: initialUri,
           initialTorrentFilePath: initialTorrentFilePath,
           initialMetalinkFilePath: initialMetalinkFilePath,
-          initialTabIndex: initialTabIndex,
           initialShowDownloadsAfterAdd: settings.showDownloadsAfterAdd,
           onAddTask:
               (
