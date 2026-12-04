@@ -330,9 +330,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get instanceSettings => '实例设置';
 
   @override
-  String get aria2RpcAddress => 'Aria2 RPC 地址';
-
-  @override
   String get remoteAria2Settings => '远程 aria2 设置';
 
   @override
@@ -349,19 +346,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get remoteStatusMaintenanceLoadFailed => '加载远程 aria2 状态失败';
 
   @override
-  String get remoteStatusSummary => '运行态摘要';
-
-  @override
-  String get remoteReadonlyInfo => '实例信息';
-
-  @override
-  String get remoteMaintenanceActions => '维护动作';
-
-  @override
   String get enabledFeatures => '已启用特性';
-
-  @override
-  String get noEnabledFeatures => '未报告已启用特性';
 
   @override
   String get downloadSpeedLabel => '下载速度';

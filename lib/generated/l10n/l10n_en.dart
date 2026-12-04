@@ -343,9 +343,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get instanceSettings => 'Instance Settings';
 
   @override
-  String get aria2RpcAddress => 'Aria2 RPC Address';
-
-  @override
   String get remoteAria2Settings => 'Remote aria2 settings';
 
   @override
@@ -363,19 +360,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Failed to load remote aria2 status';
 
   @override
-  String get remoteStatusSummary => 'Runtime Summary';
-
-  @override
-  String get remoteReadonlyInfo => 'Instance Info';
-
-  @override
-  String get remoteMaintenanceActions => 'Maintenance Actions';
-
-  @override
   String get enabledFeatures => 'Enabled Features';
-
-  @override
-  String get noEnabledFeatures => 'No enabled features reported';
 
   @override
   String get downloadSpeedLabel => 'Download speed';

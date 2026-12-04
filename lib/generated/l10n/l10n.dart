@@ -692,12 +692,6 @@ abstract class AppLocalizations {
   /// **'Instance Settings'**
   String get instanceSettings;
 
-  /// No description provided for @aria2RpcAddress.
-  ///
-  /// In en, this message translates to:
-  /// **'Aria2 RPC Address'**
-  String get aria2RpcAddress;
-
   /// No description provided for @remoteAria2Settings.
   ///
   /// In en, this message translates to:
@@ -728,35 +722,11 @@ abstract class AppLocalizations {
   /// **'Failed to load remote aria2 status'**
   String get remoteStatusMaintenanceLoadFailed;
 
-  /// No description provided for @remoteStatusSummary.
-  ///
-  /// In en, this message translates to:
-  /// **'Runtime Summary'**
-  String get remoteStatusSummary;
-
-  /// No description provided for @remoteReadonlyInfo.
-  ///
-  /// In en, this message translates to:
-  /// **'Instance Info'**
-  String get remoteReadonlyInfo;
-
-  /// No description provided for @remoteMaintenanceActions.
-  ///
-  /// In en, this message translates to:
-  /// **'Maintenance Actions'**
-  String get remoteMaintenanceActions;
-
   /// No description provided for @enabledFeatures.
   ///
   /// In en, this message translates to:
   /// **'Enabled Features'**
   String get enabledFeatures;
-
-  /// No description provided for @noEnabledFeatures.
-  ///
-  /// In en, this message translates to:
-  /// **'No enabled features reported'**
-  String get noEnabledFeatures;
 
   /// No description provided for @downloadSpeedLabel.
   ///
