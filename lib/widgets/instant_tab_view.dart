@@ -1,55 +1,137 @@
 import 'package:flutter/material.dart';
 
-/// Switches tab content instantly while giving the incoming page a short
-/// fade and a small horizontal offset.
+/// Switches tab content at the midpoint of a short, symmetric fade.
 ///
-/// [TabBarView] slides the whole page by a full tab width over
-/// `TabController.animationDuration`, which reads as sluggish on desktop.
-/// Here the content is already in place (an [IndexedStack], so each tab keeps
-/// its scroll position), and only the last ~10px of travel plus a fade are
-/// animated: enough to signal the switch, short enough to stay out of the way.
-class InstantTabView extends StatelessWidget {
+/// [TabBarView] slides the whole page a full tab width, which reads as
+/// sluggish on desktop. Here the content swaps once and only one page is ever
+/// mounted (tabs keep their state through [IndexedStack]); the transition is a
+/// symmetric dim: the outgoing page fades to [minOpacity], the index swaps, and
+/// the incoming page fades back to opaque while sliding in.
+///
+/// Opacity follows `|2t - 1|`, so the fade-out is the exact mirror of the
+/// fade-in and the two halves take the same time. Ties to
+/// `TabController.animationDuration`, i.e. [kPageTransitionDuration].
+class InstantTabView extends StatefulWidget {
   const InstantTabView({
     super.key,
     required this.controller,
     required this.children,
-    this.fadeFrom = 0.45,
+    this.minOpacity = 0.2,
     this.slideDistance = 10,
   });
 
   final TabController controller;
   final List<Widget> children;
 
-  /// Opacity the incoming page starts from; 1 disables the fade.
-  final double fadeFrom;
+  /// Opacity at the swap point. 1 keeps the content fully opaque and only
+  /// leaves the slide; 0 makes the transition a full fade through the
+  /// background.
+  final double minOpacity;
 
-  /// Pixels the incoming page travels; 0 disables the slide.
+  /// Pixels the incoming page travels when it fades back in.
   final double slideDistance;
 
   @override
+  State<InstantTabView> createState() => _InstantTabViewState();
+}
+
+class _InstantTabViewState extends State<InstantTabView> {
+  late int _displayedIndex = widget.controller.index;
+  late int _targetIndex = widget.controller.index;
+  late int _startIndex = widget.controller.index;
+
+  @override
+  void initState() {
+    super.initState();
+    _attach(widget.controller);
+  }
+
+  @override
+  void didUpdateWidget(covariant InstantTabView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.controller != widget.controller) {
+      _detach(oldWidget.controller);
+      _displayedIndex = widget.controller.index;
+      _targetIndex = widget.controller.index;
+      _startIndex = widget.controller.index;
+      _attach(widget.controller);
+    }
+    if (_displayedIndex >= widget.children.length) {
+      _displayedIndex = widget.children.length - 1;
+    }
+    if (_targetIndex >= widget.children.length) {
+      _targetIndex = widget.children.length - 1;
+    }
+  }
+
+  @override
+  void dispose() {
+    _detach(widget.controller);
+    super.dispose();
+  }
+
+  void _attach(TabController controller) {
+    controller.addListener(_handleControllerChanged);
+    controller.animation?.addListener(_handleTick);
+  }
+
+  void _detach(TabController controller) {
+    controller.removeListener(_handleControllerChanged);
+    controller.animation?.removeListener(_handleTick);
+  }
+
+  void _handleControllerChanged() {
+    if (widget.controller.index != _targetIndex) {
+      _startIndex = _displayedIndex;
+      _targetIndex = widget.controller.index;
+    }
+  }
+
+  void _handleTick() {
+    if (!mounted) {
+      return;
+    }
+    if (_progress >= 1 && _displayedIndex != _targetIndex) {
+      setState(() => _displayedIndex = _targetIndex);
+      return;
+    }
+    if (_progress >= 0.5 && _displayedIndex != _targetIndex) {
+      setState(() => _displayedIndex = _targetIndex);
+      return;
+    }
+    setState(() {});
+  }
+
+  /// 0 at the start of the switch, 1 once the new tab has settled.
+  double get _progress {
+    final controller = widget.controller;
+    final value = controller.animation?.value ?? controller.index.toDouble();
+    final target = _targetIndex.toDouble();
+    final span = (_targetIndex - _startIndex).abs();
+    if (span == 0) {
+      return controller.index == _targetIndex && value == target ? 1 : 0;
+    }
+    return (1 - (value - target).abs() / span).clamp(0.0, 1.0);
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final animation = controller.animation ?? controller;
+    final index = _displayedIndex.clamp(0, widget.children.length - 1);
+    final progress = _progress;
+    // |2t - 1|: 1 -> minOpacity at the swap, back to 1 when settled.
+    final dip = (2 * progress - 1).abs();
+    final opacity = widget.minOpacity + (1 - widget.minOpacity) * dip;
+    final phaseIn = ((progress * 2) - 1).clamp(0.0, 1.0);
+    final fromRight = _targetIndex >= _startIndex;
+    final offset = (fromRight ? 1 : -1) * widget.slideDistance * (1 - phaseIn);
+
     return ClipRect(
-      child: AnimatedBuilder(
-        animation: animation,
-        builder: (context, _) {
-          final index = controller.index.clamp(0, children.length - 1);
-          final position = controller.animation?.value ?? index.toDouble();
-          // 0 at the start of the switch, 1 once the new tab is settled.
-          final progress = (1 - (index - position).abs()).clamp(0.0, 1.0);
-          final fromRight = position <= index;
-          final remaining = 1 - progress;
-          return Opacity(
-            opacity: (fadeFrom + (1 - fadeFrom) * progress).clamp(0.0, 1.0),
-            child: Transform.translate(
-              offset: Offset(
-                (fromRight ? 1 : -1) * slideDistance * remaining,
-                0,
-              ),
-              child: IndexedStack(index: index, children: children),
-            ),
-          );
-        },
+      child: Opacity(
+        opacity: opacity.clamp(0.0, 1.0),
+        child: Transform.translate(
+          offset: Offset(offset, 0),
+          child: IndexedStack(index: index, children: widget.children),
+        ),
       ),
     );
   }

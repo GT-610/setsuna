@@ -11,7 +11,11 @@ import 'support/memory_settings_repository.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  testWidgets('settings tab indicator animates while content switches', (
+  Finder inView(Type type) => find
+      .descendant(of: find.byType(InstantTabView), matching: find.byType(type))
+      .first;
+
+  testWidgets('tab switch fades out, swaps at the midpoint, fades in', (
     tester,
   ) async {
     final settings = Settings(
@@ -32,51 +36,28 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    final controller = tester.widget<TabBar>(find.byType(TabBar)).controller;
-    expect(controller, isNotNull);
+    final controller = tester.widget<TabBar>(find.byType(TabBar)).controller!;
+    expect(controller.index, 0);
+    expect(tester.widget<Opacity>(inView(Opacity)).opacity, 1);
 
     await tester.tap(find.widgetWithText(Tab, 'System Integration'));
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 60));
+    // Early in the transition the first tab is still the one on screen and the
+    // fade-out has already started.
+    await tester.pump(const Duration(milliseconds: 25));
+    expect(tester.widget<IndexedStack>(inView(IndexedStack)).index, 0);
+    final earlyOpacity = tester.widget<Opacity>(inView(Opacity)).opacity;
+    expect(earlyOpacity, lessThan(1));
+    expect(earlyOpacity, greaterThan(0.2));
 
-    // The body already shows the new tab while the indicator is still moving.
-    expect(controller!.index, 1);
-    final progress = controller.animation!.value;
-    debugPrint('indicator value mid-animation: $progress');
-    expect(progress, greaterThan(0));
-    expect(progress, lessThan(1));
-    expect(find.text('Run at startup'), findsWidgets);
-
-    // The incoming page is still fading in and still offset at this point.
-    final opacity = tester.widget<Opacity>(
-      find
-          .descendant(
-            of: find.byType(InstantTabView),
-            matching: find.byType(Opacity),
-          )
-          .first,
-    );
-    expect(opacity.opacity, lessThan(1));
-    final transform = tester.widget<Transform>(
-      find
-          .descendant(
-            of: find.byType(InstantTabView),
-            matching: find.byType(Transform),
-          )
-          .first,
-    );
-    expect(transform.transform.getTranslation().x.abs(), greaterThan(0));
+    // Past the midpoint the index has swapped and opacity is on its way back.
+    await tester.pump(const Duration(milliseconds: 120));
+    expect(tester.widget<IndexedStack>(inView(IndexedStack)).index, 1);
+    expect(tester.widget<Opacity>(inView(Opacity)).opacity, lessThan(1));
 
     await tester.pumpAndSettle();
-    expect(controller.animation!.value, 1);
-    final settledOpacity = tester.widget<Opacity>(
-      find
-          .descendant(
-            of: find.byType(InstantTabView),
-            matching: find.byType(Opacity),
-          )
-          .first,
-    );
-    expect(settledOpacity.opacity, 1);
+    expect(tester.widget<Opacity>(inView(Opacity)).opacity, 1);
+    expect(tester.widget<IndexedStack>(inView(IndexedStack)).index, 1);
+    expect(controller.index, 1);
   });
 }
