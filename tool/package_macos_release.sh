@@ -12,6 +12,15 @@ build_number="$3"
 tag_name="$4"
 artifact_arch="$5"
 output_dir="$6"
+
+case "$core_target" in
+  macos-arm64) build_arch="arm64" ;;
+  macos-x64) build_arch="x86_64" ;;
+  *)
+    echo "Unsupported core target: $core_target (expected macos-arm64 or macos-x64)." >&2
+    exit 64
+    ;;
+esac
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 workspace="$(cd "$script_dir/.." && pwd)"
 manifest="$script_dir/aria2_next_release.json"
@@ -52,11 +61,15 @@ flutter build macos \
   --no-pub \
   --build-name="$build_name" \
   --build-number="$build_number"
+# Build for the requested architecture instead of the runner's native one, so
+# an Apple Silicon runner can produce the Intel package as well.
 xcodebuild \
   -workspace macos/Runner.xcworkspace \
   -scheme Runner \
   -configuration Release \
-  -destination 'platform=macOS' \
+  -destination 'generic/platform=macOS' \
+  ARCHS="$build_arch" \
+  ONLY_ACTIVE_ARCH=NO \
   CODE_SIGNING_ALLOWED=NO \
   SYMROOT="$workspace/build/macos/Build/Products" \
   OBJROOT="$workspace/build/macos/Build/Intermediates.noindex" \
@@ -64,6 +77,12 @@ xcodebuild \
 
 if [[ ! -d "$app_path" ]]; then
   echo "macOS application bundle was not created at $app_path" >&2
+  exit 1
+fi
+
+built_archs="$(lipo -archs "$app_path/Contents/MacOS/setsuna")"
+if [[ "$built_archs" != "$build_arch" ]]; then
+  echo "Expected a $build_arch application, but the bundle contains: $built_archs" >&2
   exit 1
 fi
 

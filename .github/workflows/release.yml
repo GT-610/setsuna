@@ -170,16 +170,18 @@ jobs:
     needs:
       - prepare
       - verify
-    runs-on: ${{ matrix.runner }}
+    # macOS runners are the flakiest part of this pipeline. Both architectures
+    # are cross-compiled on the arm64 image, and a failed macOS build must not
+    # block the Windows and Linux release.
+    runs-on: macos-latest
+    continue-on-error: true
     strategy:
       fail-fast: false
       matrix:
         include:
-          - runner: macos-latest
-            core_target: macos-arm64
+          - core_target: macos-arm64
             artifact_arch: arm64
-          - runner: macos-26-intel
-            core_target: macos-x64
+          - core_target: macos-x64
             artifact_arch: x64
 
     steps:
@@ -353,10 +355,11 @@ jobs:
 
   publish:
     name: Publish GitHub release
+    # Deliberately ignores build-macos: the release ships as soon as Windows
+    # and Linux are ready, and macOS packages are attached by attach-macos.
     needs:
       - prepare
       - build-windows
-      - build-macos
       - build-linux
     runs-on: ubuntu-latest
     permissions:
@@ -386,11 +389,86 @@ jobs:
           body: |
             Setsuna ${{ needs.prepare.outputs.version }} bundles the pinned Aria2 Next engine for each supported desktop target.
 
+            Available packages:
+            - Windows x64 portable ZIP
+            - Linux portable tarball and Debian package for x64 and ARM64
+            - macOS DMGs for Apple Silicon and Intel, attached by the macOS job
+              as soon as that build finishes
+
             macOS packages are notarized when the release signing secrets are
             configured. Otherwise, they are ad hoc-signed and may require a
             Gatekeeper override before first use.
 
-            Available packages:
-            - Windows x64 portable ZIP
-            - macOS DMG for Apple Silicon and Intel
-            - Linux portable tarball and Debian package for x64 and ARM64
+  attach-macos:
+    name: Attach macOS packages
+    needs:
+      - prepare
+      - build-macos
+    if: always() && needs.prepare.result == 'success'
+    # Non-blocking by design: a broken macOS build leaves the Windows and
+    # Linux release intact instead of failing the run.
+    continue-on-error: true
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Download macOS artifacts
+        uses: actions/download-artifact@v8
+        continue-on-error: true
+        with:
+          pattern: setsuna-macos-*
+          path: dist
+          merge-multiple: true
+
+      - name: Stop when no macOS package was built
+        id: probe
+        shell: bash
+        run: |
+          set -euo pipefail
+          if compgen -G "dist/*_macos_*.dmg" > /dev/null; then
+            echo "found=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "found=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::No macOS package was produced; the release keeps its Windows and Linux assets."
+          fi
+
+      - name: Wait for the GitHub release
+        if: steps.probe.outputs.found == 'true'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.prepare.outputs.tag }}
+        run: |
+          set -euo pipefail
+          for attempt in $(seq 1 60); do
+            if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+              echo "Release $TAG is available."
+              exit 0
+            fi
+            sleep 30
+          done
+          echo "::error::Release $TAG was not published within 30 minutes."
+          exit 1
+
+      - name: Upload macOS packages and checksums
+        if: steps.probe.outputs.found == 'true'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.prepare.outputs.tag }}
+        run: |
+          set -euo pipefail
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" \
+            --pattern "*_checksums.sha256" --dir dist --clobber
+          checksums="$(find dist -maxdepth 1 -name '*_checksums.sha256' -print -quit)"
+          if [[ -z "$checksums" ]]; then
+            echo "::error::The release has no checksum file to update."
+            exit 1
+          fi
+          # Replace rather than duplicate macOS lines when this job is re-run.
+          grep -v '_macos_' "$checksums" > "$checksums.tmp" || true
+          mv "$checksums.tmp" "$checksums"
+          ( cd dist && sha256sum *_macos_*.dmg >> "$(basename "$checksums")" )
+          gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" \
+            dist/*_macos_*.dmg "$checksums" --clobber

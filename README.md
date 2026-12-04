@@ -113,11 +113,14 @@ On Windows:
 .\tool\build_windows_release.ps1 -BuildName 1.1.0 -BuildNumber 1
 ```
 
-On macOS for local package validation:
+On macOS for local package validation (both architectures cross-compile on an
+Apple Silicon host):
 
 ```bash
 MACOS_AD_HOC_SIGNING=true \
   tool/package_macos_release.sh macos-arm64 1.1.0 1 local arm64 dist
+MACOS_AD_HOC_SIGNING=true \
+  tool/package_macos_release.sh macos-x64 1.1.0 1 local x64 dist
 ```
 
 On Linux x64:
@@ -135,8 +138,15 @@ tool/package_linux_release.sh \
 ```
 
 Runtime settings, logs, and session files are rejected from every release
-artifact. GitHub Actions publishes a Windows x64 ZIP, Apple Silicon and Intel
-macOS DMGs, and Linux x64/ARM64 tarballs and Debian packages.
+artifact. GitHub Actions publishes a Windows x64 ZIP and Linux x64/ARM64
+tarballs and Debian packages, then attaches Apple Silicon and Intel macOS DMGs
+when the macOS job succeeds.
+
+Both macOS packages are cross-compiled on the Apple Silicon `macos-latest`
+image, so no Intel runner is required. The macOS job is deliberately
+non-blocking: if those runners are unavailable, the Windows and Linux release
+still publishes, and the macOS job attaches its DMGs to the same release once
+it finishes.
 
 ### Releasing
 
