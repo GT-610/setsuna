@@ -48,9 +48,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get builtinEngineStart => '启动本地引擎';
 
   @override
-  String get ok => '确定';
-
-  @override
   String get notConnected => '未连接';
 
   @override
@@ -69,13 +66,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get quitApp => '退出';
 
   @override
-  String get connectFailed => '连接失败';
-
-  @override
   String get connect => '连接';
-
-  @override
-  String get reconnect => '重新连接';
 
   @override
   String get disconnect => '断开';
@@ -96,9 +87,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String aria2Version(Object version) {
     return 'Aria2 版本: $version';
   }
-
-  @override
-  String get gettingVersion => '获取版本中...';
 
   @override
   String get loadSettingsFailed => '加载设置失败';
@@ -281,9 +269,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get openLogFolder => '打开日志文件夹';
 
   @override
-  String get openLogFolderTip => '在系统中查看持久化的日志文件';
-
-  @override
   String failedToOpenLogFolder(Object error) {
     return '打开日志文件夹失败：$error';
   }
@@ -394,11 +379,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get stoppedTaskCountLabel => '已停止任务';
 
   @override
-  String stoppedTasks(Object count) {
-    return '已停止: $count';
-  }
-
-  @override
   String get refresh => '刷新';
 
   @override
@@ -437,14 +417,8 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get remoteSettingsInfoTip => '这里修改的是当前正在运行的远程 aria2 全局选项，不是本地保存的连接档案。';
-
-  @override
   String get remoteSettingsRequiresConnectedInstance =>
       '请先连接此远程实例，再打开它的 aria2 设置。';
-
-  @override
-  String get remoteSettingsLoadFailed => '加载远程 aria2 设置失败';
 
   @override
   String remoteSettingsLoadFailedWithError(Object error) {
@@ -499,9 +473,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get saveAndApply => '保存并应用';
 
   @override
-  String get basicSettings => '基础设置';
-
-  @override
   String get rpcListenPort => 'RPC监听端口';
 
   @override
@@ -540,37 +511,16 @@ class AppLocalizationsZh extends AppLocalizations {
   String get rpcHeadersConfigured => '已配置自定义 RPC 请求头';
 
   @override
-  String get transferSettings => '传输设置';
-
-  @override
   String get maxConcurrentDownloads => '最大并发下载数';
 
   @override
   String get maxConnectionPerServer => '单服务器最大连接数';
 
   @override
-  String get downloadSegments => '下载分片数';
-
-  @override
-  String get enableContinueDownload => '允许断点续传';
-
-  @override
-  String get speedLimit => '速度限制';
-
-  @override
-  String get globalDownloadLimit => '全局下载限速 (KB/s)';
-
-  @override
   String get downloadLimitTip => '0表示不限速';
 
   @override
-  String get globalUploadLimit => '全局上传限速 (KB/s)';
-
-  @override
   String get uploadLimitTip => '0表示不限速';
-
-  @override
-  String get btPtSettings => 'BT/PT 设置';
 
   @override
   String get saveBtMetadata => '保存BT元数据';
@@ -585,13 +535,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get keepSeeding => '持续做种';
 
   @override
-  String get seedingRatio => '做种比率';
-
-  @override
   String get seedingRatioTip => '0表示无限做种';
-
-  @override
-  String get seedingTime => '做种时间 (分钟)';
 
   @override
   String get seedingTimeTip => '0表示无限做种';
@@ -606,12 +550,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get excludedTrackers => '排除的Tracker';
 
   @override
-  String get trackersTip => '多个Tracker用逗号分隔';
-
-  @override
-  String get networkSettings => '网络设置';
-
-  @override
   String get globalProxy => '全局代理';
 
   @override
@@ -619,15 +557,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get enableProxyTip => '可在不丢失已保存代理地址的情况下启用或禁用代理设置';
-
-  @override
-  String get proxyFormat => '格式: http://proxy:port';
-
-  @override
-  String get noProxyAddresses => '不使用代理的地址';
-
-  @override
-  String get noProxyTip => '多个地址用逗号分隔';
 
   @override
   String get dhtListenPort => 'DHT监听端口';
@@ -643,9 +572,6 @@ class AppLocalizationsZh extends AppLocalizations {
       '为 BT 和 DHT 端口使用路由器端口映射。若 BT 配置的是端口范围，则只映射首个解析出的 BT 端口。';
 
   @override
-  String get fileSettings => '文件设置';
-
-  @override
   String get downloadDir => '下载目录';
 
   @override
@@ -653,17 +579,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get remoteDownloadDirHint => '请输入远程服务器上的路径字符串';
-
-  @override
-  String get selectDir => '选择';
-
-  @override
-  String failedToGetTasks(Object error) {
-    return '获取任务数据失败: $error';
-  }
-
-  @override
-  String get taskAddedSuccess => '任务添加成功';
 
   @override
   String get noConnectedInstance => '当前没有连接的实例';
@@ -695,22 +610,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get filterAll => '全部';
 
   @override
-  String get filterDownloading => '下载中';
-
-  @override
-  String get filterPaused => '已暂停';
-
-  @override
-  String get filterStopped => '已停止';
-
-  @override
-  String get filterComplete => '已完成';
-
-  @override
   String get addTask => '添加任务';
-
-  @override
-  String get addUrl => '添加链接';
 
   @override
   String get addTorrent => '添加种子';
@@ -722,22 +622,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get addUri => '添加URI';
 
   @override
-  String get enterUrl => '输入链接';
-
-  @override
-  String get urlHint => 'http://example.com/file.zip';
-
-  @override
-  String get saveTo => '保存到';
-
-  @override
-  String get selectDownloadDir => '选择下载目录';
-
-  @override
   String get taskName => '任务名称';
-
-  @override
-  String get taskNameTip => '留空则使用原始文件名';
 
   @override
   String get instances => '实例';
@@ -747,12 +632,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get clickToAddInstance => '点击右下角按钮添加新实例';
-
-  @override
-  String get instanceOnline => '实例在线';
-
-  @override
-  String get instanceOffline => '实例离线或无法连接';
 
   @override
   String checkStatusFailed(Object error) {
@@ -775,11 +654,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get instanceDeletedSuccess => '实例删除成功';
-
-  @override
-  String deleteFailed(Object error) {
-    return '删除失败: $error';
-  }
 
   @override
   String get instanceUpdatedSuccess => '实例更新成功';
@@ -818,9 +692,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get instanceName => '实例名称';
 
   @override
-  String get instanceNameTip => '输入实例名称';
-
-  @override
   String get host => '主机';
 
   @override
@@ -837,12 +708,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get https => 'HTTPS';
-
-  @override
-  String get rpcSecretHint => 'RPC密钥';
-
-  @override
-  String get confirmDeleteTip => '确定要删除此实例吗？';
 
   @override
   String get confirm => '确认';
@@ -901,11 +766,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get versionWillAppearAfterConnection => '连接后将显示版本';
 
   @override
-  String builtInDefaultInstance(Object name) {
-    return '$name（内建默认）';
-  }
-
-  @override
   String builtInInstance(Object name) {
     return '$name（内建）';
   }
@@ -935,34 +795,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get speed => '速度';
 
   @override
-  String get pauseAll => '全部暂停';
-
-  @override
-  String get resumeAll => '全部继续';
-
-  @override
-  String get deleteAll => '全部删除';
-
-  @override
-  String get allTasksLabel => '全部任务';
-
-  @override
-  String get byStatus => '按状态';
-
-  @override
-  String get byType => '按类型';
-
-  @override
-  String get byInstance => '按实例';
-
-  @override
   String get allInstances => '全部实例';
-
-  @override
-  String get chooseCategory => '选择分类';
-
-  @override
-  String get stoppedCompleted => '已停止 / 已完成';
 
   @override
   String get unknownPath => '未知路径';
@@ -976,15 +809,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get addTaskDialogTitle => '添加任务';
 
   @override
-  String get uriTab => 'URI';
-
-  @override
-  String get torrentTab => 'Torrent';
-
-  @override
-  String get metalinkTab => 'Metalink';
-
-  @override
   String get urlOrMagnetLink => 'URL 或 Magnet 链接';
 
   @override
@@ -992,9 +816,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get pasteFromClipboard => '从剪贴板粘贴';
-
-  @override
-  String get uriSupportHint => '支持 HTTP/HTTPS、FTP、SFTP、Magnet 等协议。';
 
   @override
   String get selectTorrentFile => '选择 Torrent 文件';
@@ -1010,11 +831,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get noConnectedInstancesAvailable => '没有可用的已连接实例。请先连接内建或远程实例。';
-
-  @override
-  String tasksWillBeSentTo(Object target) {
-    return '任务将发送到 $target。';
-  }
 
   @override
   String get showAdvancedOptions => '显示高级选项';
@@ -1078,16 +894,10 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get addTaskNoFileSelected => '尚未选择文件';
-
-  @override
   String get addTaskSplitInvalid => '分片数必须是大于 0 的整数。';
 
   @override
   String get renameOutput => '重命名';
-
-  @override
-  String get renameOutputTip => '留空则保持原始文件名';
 
   @override
   String get renameOutputPlaceholder => '选填';
@@ -1132,19 +942,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get deleteFilesOptionHint => '只会删除内建实例任务已下载到本地的文件。';
 
   @override
-  String actionAcrossAllInstances(Object action) {
-    return '在全部已连接实例中$action';
-  }
-
-  @override
-  String actionInInstance(Object action, Object instance) {
-    return '在 $instance 中$action';
-  }
-
-  @override
-  String get chooseActionScope => '选择将此操作应用到哪里。';
-
-  @override
   String get noConnectedInstancesForAction => '没有可用于此操作的已连接实例。';
 
   @override
@@ -1152,9 +949,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get noTasksHint => '添加任务或切换筛选条件以查看已连接实例的下载。';
-
-  @override
-  String get noDownloadDirectoryAvailable => '没有可用的下载目录';
 
   @override
   String get targetInstanceNotConnected => '目标实例未连接。';
@@ -1278,11 +1072,6 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String progressWithValue(Object progress) {
-    return '进度: $progress%';
-  }
-
-  @override
   String downloadSpeedWithValue(Object bytes, Object speed) {
     return '下载速度: $speed ($bytes 字节/秒)';
   }
@@ -1293,18 +1082,8 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String connectionsWithValue(Object value) {
-    return '连接数: $value';
-  }
-
-  @override
   String saveLocationWithValue(Object value) {
     return '保存位置: $value';
-  }
-
-  @override
-  String taskTypeWithValue(Object value) {
-    return '任务类型: $value';
   }
 
   @override
@@ -1442,9 +1221,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get btTrackerServers => 'Tracker 服务器';
 
   @override
-  String get btTrackerServersTip => 'Tracker 服务器，可按每行一个或逗号分隔填写';
-
-  @override
   String get exampleProxy => '示例: http://proxy:port';
 
   @override
@@ -1491,19 +1267,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get userAgent => 'User Agent';
 
   @override
-  String get decrease => '减少';
-
-  @override
-  String get increase => '增加';
-
-  @override
   String get settingsSaved => '设置已保存';
 
   @override
   String get settingsSaveOnlyHint => '“仅保存”只会保存改动，不会影响当前正在运行的内建实例。';
-
-  @override
-  String get settingsApplySpeedHint => '“保存并应用”会在内建实例已连接时立即应用限速改动。';
 
   @override
   String get settingsApplyLiveHint => '“保存并应用”会在内建实例已连接时立即应用支持在线更新的设置。';
@@ -1567,9 +1334,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String startedAtWithValue(Object value) {
     return '开始时间: $value';
   }
-
-  @override
-  String get sourceLinks => '来源链接';
 
   @override
   String get trackers => 'Trackers';
@@ -1641,9 +1405,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get speedLimitEnabledTip => '对全局上传和下载速度应用限制';
-
-  @override
-  String get speedCapsuleTooltip => '下载 / 上传速度 - 点击编辑限速';
 
   @override
   String get unlimited => '不限速';
@@ -1745,9 +1506,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get chinese => '中文';
-
-  @override
-  String get trackerListInputHint => '输入 Tracker 地址，支持多行或逗号分隔';
 
   @override
   String get generateRpcSecret => '随机生成密钥';

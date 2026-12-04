@@ -164,12 +164,6 @@ abstract class AppLocalizations {
   /// **'Start local engine'**
   String get builtinEngineStart;
 
-  /// No description provided for @ok.
-  ///
-  /// In en, this message translates to:
-  /// **'OK'**
-  String get ok;
-
   /// No description provided for @notConnected.
   ///
   /// In en, this message translates to:
@@ -206,23 +200,11 @@ abstract class AppLocalizations {
   /// **'Quit'**
   String get quitApp;
 
-  /// No description provided for @connectFailed.
-  ///
-  /// In en, this message translates to:
-  /// **'Connect Failed'**
-  String get connectFailed;
-
   /// No description provided for @connect.
   ///
   /// In en, this message translates to:
   /// **'Connect'**
   String get connect;
-
-  /// No description provided for @reconnect.
-  ///
-  /// In en, this message translates to:
-  /// **'Reconnect'**
-  String get reconnect;
 
   /// No description provided for @disconnect.
   ///
@@ -259,12 +241,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Aria2 Version: {version}'**
   String aria2Version(Object version);
-
-  /// No description provided for @gettingVersion.
-  ///
-  /// In en, this message translates to:
-  /// **'Getting version...'**
-  String get gettingVersion;
 
   /// No description provided for @loadSettingsFailed.
   ///
@@ -602,12 +578,6 @@ abstract class AppLocalizations {
   /// **'Open log folder'**
   String get openLogFolder;
 
-  /// No description provided for @openLogFolderTip.
-  ///
-  /// In en, this message translates to:
-  /// **'Reveal rotating log files on disk'**
-  String get openLogFolderTip;
-
   /// No description provided for @failedToOpenLogFolder.
   ///
   /// In en, this message translates to:
@@ -818,12 +788,6 @@ abstract class AppLocalizations {
   /// **'Stopped tasks'**
   String get stoppedTaskCountLabel;
 
-  /// No description provided for @stoppedTasks.
-  ///
-  /// In en, this message translates to:
-  /// **'Stopped: {count}'**
-  String stoppedTasks(Object count);
-
   /// No description provided for @refresh.
   ///
   /// In en, this message translates to:
@@ -890,23 +854,11 @@ abstract class AppLocalizations {
   /// **'Failed to clear stopped task records: {error}'**
   String purgeDownloadResultsFailedWithError(Object error);
 
-  /// No description provided for @remoteSettingsInfoTip.
-  ///
-  /// In en, this message translates to:
-  /// **'These options are applied to the currently running remote aria2 instance, not to the saved connection profile.'**
-  String get remoteSettingsInfoTip;
-
   /// No description provided for @remoteSettingsRequiresConnectedInstance.
   ///
   /// In en, this message translates to:
   /// **'Connect this remote instance before opening its aria2 settings.'**
   String get remoteSettingsRequiresConnectedInstance;
-
-  /// No description provided for @remoteSettingsLoadFailed.
-  ///
-  /// In en, this message translates to:
-  /// **'Failed to load remote aria2 settings'**
-  String get remoteSettingsLoadFailed;
 
   /// No description provided for @remoteSettingsLoadFailedWithError.
   ///
@@ -1004,12 +956,6 @@ abstract class AppLocalizations {
   /// **'Save & Apply'**
   String get saveAndApply;
 
-  /// No description provided for @basicSettings.
-  ///
-  /// In en, this message translates to:
-  /// **'Basic Settings'**
-  String get basicSettings;
-
   /// No description provided for @rpcListenPort.
   ///
   /// In en, this message translates to:
@@ -1082,12 +1028,6 @@ abstract class AppLocalizations {
   /// **'Custom RPC headers configured'**
   String get rpcHeadersConfigured;
 
-  /// No description provided for @transferSettings.
-  ///
-  /// In en, this message translates to:
-  /// **'Transfer Settings'**
-  String get transferSettings;
-
   /// No description provided for @maxConcurrentDownloads.
   ///
   /// In en, this message translates to:
@@ -1100,53 +1040,17 @@ abstract class AppLocalizations {
   /// **'Max Connections Per Server'**
   String get maxConnectionPerServer;
 
-  /// No description provided for @downloadSegments.
-  ///
-  /// In en, this message translates to:
-  /// **'Download Segments'**
-  String get downloadSegments;
-
-  /// No description provided for @enableContinueDownload.
-  ///
-  /// In en, this message translates to:
-  /// **'Enable Continue Download'**
-  String get enableContinueDownload;
-
-  /// No description provided for @speedLimit.
-  ///
-  /// In en, this message translates to:
-  /// **'Speed Limit'**
-  String get speedLimit;
-
-  /// No description provided for @globalDownloadLimit.
-  ///
-  /// In en, this message translates to:
-  /// **'Global Download Limit (KB/s)'**
-  String get globalDownloadLimit;
-
   /// No description provided for @downloadLimitTip.
   ///
   /// In en, this message translates to:
   /// **'0 means no limit'**
   String get downloadLimitTip;
 
-  /// No description provided for @globalUploadLimit.
-  ///
-  /// In en, this message translates to:
-  /// **'Global Upload Limit (KB/s)'**
-  String get globalUploadLimit;
-
   /// No description provided for @uploadLimitTip.
   ///
   /// In en, this message translates to:
   /// **'0 means no limit'**
   String get uploadLimitTip;
-
-  /// No description provided for @btPtSettings.
-  ///
-  /// In en, this message translates to:
-  /// **'BT/PT Settings'**
-  String get btPtSettings;
 
   /// No description provided for @saveBtMetadata.
   ///
@@ -1172,23 +1076,11 @@ abstract class AppLocalizations {
   /// **'Keep Seeding'**
   String get keepSeeding;
 
-  /// No description provided for @seedingRatio.
-  ///
-  /// In en, this message translates to:
-  /// **'Seeding Ratio'**
-  String get seedingRatio;
-
   /// No description provided for @seedingRatioTip.
   ///
   /// In en, this message translates to:
   /// **'0 means infinite'**
   String get seedingRatioTip;
-
-  /// No description provided for @seedingTime.
-  ///
-  /// In en, this message translates to:
-  /// **'Seeding Time (minutes)'**
-  String get seedingTime;
 
   /// No description provided for @seedingTimeTip.
   ///
@@ -1214,18 +1106,6 @@ abstract class AppLocalizations {
   /// **'Excluded Trackers'**
   String get excludedTrackers;
 
-  /// No description provided for @trackersTip.
-  ///
-  /// In en, this message translates to:
-  /// **'Separate multiple trackers with commas'**
-  String get trackersTip;
-
-  /// No description provided for @networkSettings.
-  ///
-  /// In en, this message translates to:
-  /// **'Network Settings'**
-  String get networkSettings;
-
   /// No description provided for @globalProxy.
   ///
   /// In en, this message translates to:
@@ -1243,24 +1123,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Enable or disable proxy settings without losing the saved proxy address'**
   String get enableProxyTip;
-
-  /// No description provided for @proxyFormat.
-  ///
-  /// In en, this message translates to:
-  /// **'Format: http://proxy:port'**
-  String get proxyFormat;
-
-  /// No description provided for @noProxyAddresses.
-  ///
-  /// In en, this message translates to:
-  /// **'No Proxy Addresses'**
-  String get noProxyAddresses;
-
-  /// No description provided for @noProxyTip.
-  ///
-  /// In en, this message translates to:
-  /// **'Separate multiple addresses with commas'**
-  String get noProxyTip;
 
   /// No description provided for @dhtListenPort.
   ///
@@ -1286,12 +1148,6 @@ abstract class AppLocalizations {
   /// **'Use router port mapping for BT and DHT ports. When a BT port range is configured, only the first resolved BT port is mapped.'**
   String get enableUpnpTip;
 
-  /// No description provided for @fileSettings.
-  ///
-  /// In en, this message translates to:
-  /// **'File Settings'**
-  String get fileSettings;
-
   /// No description provided for @downloadDir.
   ///
   /// In en, this message translates to:
@@ -1309,24 +1165,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Enter the remote server path manually'**
   String get remoteDownloadDirHint;
-
-  /// No description provided for @selectDir.
-  ///
-  /// In en, this message translates to:
-  /// **'Select'**
-  String get selectDir;
-
-  /// No description provided for @failedToGetTasks.
-  ///
-  /// In en, this message translates to:
-  /// **'Failed to get tasks: {error}'**
-  String failedToGetTasks(Object error);
-
-  /// No description provided for @taskAddedSuccess.
-  ///
-  /// In en, this message translates to:
-  /// **'Task added successfully'**
-  String get taskAddedSuccess;
 
   /// No description provided for @noConnectedInstance.
   ///
@@ -1382,41 +1220,11 @@ abstract class AppLocalizations {
   /// **'All'**
   String get filterAll;
 
-  /// No description provided for @filterDownloading.
-  ///
-  /// In en, this message translates to:
-  /// **'Downloading'**
-  String get filterDownloading;
-
-  /// No description provided for @filterPaused.
-  ///
-  /// In en, this message translates to:
-  /// **'Paused'**
-  String get filterPaused;
-
-  /// No description provided for @filterStopped.
-  ///
-  /// In en, this message translates to:
-  /// **'Stopped'**
-  String get filterStopped;
-
-  /// No description provided for @filterComplete.
-  ///
-  /// In en, this message translates to:
-  /// **'Complete'**
-  String get filterComplete;
-
   /// No description provided for @addTask.
   ///
   /// In en, this message translates to:
   /// **'Add Task'**
   String get addTask;
-
-  /// No description provided for @addUrl.
-  ///
-  /// In en, this message translates to:
-  /// **'Add URL'**
-  String get addUrl;
 
   /// No description provided for @addTorrent.
   ///
@@ -1436,41 +1244,11 @@ abstract class AppLocalizations {
   /// **'Add URI'**
   String get addUri;
 
-  /// No description provided for @enterUrl.
-  ///
-  /// In en, this message translates to:
-  /// **'Enter URL'**
-  String get enterUrl;
-
-  /// No description provided for @urlHint.
-  ///
-  /// In en, this message translates to:
-  /// **'http://example.com/file.zip'**
-  String get urlHint;
-
-  /// No description provided for @saveTo.
-  ///
-  /// In en, this message translates to:
-  /// **'Save to'**
-  String get saveTo;
-
-  /// No description provided for @selectDownloadDir.
-  ///
-  /// In en, this message translates to:
-  /// **'Select download directory'**
-  String get selectDownloadDir;
-
   /// No description provided for @taskName.
   ///
   /// In en, this message translates to:
   /// **'Task Name'**
   String get taskName;
-
-  /// No description provided for @taskNameTip.
-  ///
-  /// In en, this message translates to:
-  /// **'Leave empty to use original filename'**
-  String get taskNameTip;
 
   /// No description provided for @instances.
   ///
@@ -1489,18 +1267,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Click the button in the bottom right to add a new instance'**
   String get clickToAddInstance;
-
-  /// No description provided for @instanceOnline.
-  ///
-  /// In en, this message translates to:
-  /// **'Instance online'**
-  String get instanceOnline;
-
-  /// No description provided for @instanceOffline.
-  ///
-  /// In en, this message translates to:
-  /// **'Instance offline or cannot connect'**
-  String get instanceOffline;
 
   /// No description provided for @checkStatusFailed.
   ///
@@ -1537,12 +1303,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Instance deleted successfully'**
   String get instanceDeletedSuccess;
-
-  /// No description provided for @deleteFailed.
-  ///
-  /// In en, this message translates to:
-  /// **'Delete failed: {error}'**
-  String deleteFailed(Object error);
 
   /// No description provided for @instanceUpdatedSuccess.
   ///
@@ -1604,12 +1364,6 @@ abstract class AppLocalizations {
   /// **'Instance Name'**
   String get instanceName;
 
-  /// No description provided for @instanceNameTip.
-  ///
-  /// In en, this message translates to:
-  /// **'Enter instance name'**
-  String get instanceNameTip;
-
   /// No description provided for @host.
   ///
   /// In en, this message translates to:
@@ -1645,18 +1399,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'HTTPS'**
   String get https;
-
-  /// No description provided for @rpcSecretHint.
-  ///
-  /// In en, this message translates to:
-  /// **'RPC secret token'**
-  String get rpcSecretHint;
-
-  /// No description provided for @confirmDeleteTip.
-  ///
-  /// In en, this message translates to:
-  /// **'Are you sure you want to delete this instance?'**
-  String get confirmDeleteTip;
 
   /// No description provided for @confirm.
   ///
@@ -1766,12 +1508,6 @@ abstract class AppLocalizations {
   /// **'Version will appear after connection'**
   String get versionWillAppearAfterConnection;
 
-  /// No description provided for @builtInDefaultInstance.
-  ///
-  /// In en, this message translates to:
-  /// **'{name} (Built-in default)'**
-  String builtInDefaultInstance(Object name);
-
   /// No description provided for @builtInInstance.
   ///
   /// In en, this message translates to:
@@ -1826,65 +1562,11 @@ abstract class AppLocalizations {
   /// **'Speed'**
   String get speed;
 
-  /// No description provided for @pauseAll.
-  ///
-  /// In en, this message translates to:
-  /// **'Pause All'**
-  String get pauseAll;
-
-  /// No description provided for @resumeAll.
-  ///
-  /// In en, this message translates to:
-  /// **'Resume All'**
-  String get resumeAll;
-
-  /// No description provided for @deleteAll.
-  ///
-  /// In en, this message translates to:
-  /// **'Delete All'**
-  String get deleteAll;
-
-  /// No description provided for @allTasksLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'All tasks'**
-  String get allTasksLabel;
-
-  /// No description provided for @byStatus.
-  ///
-  /// In en, this message translates to:
-  /// **'By status'**
-  String get byStatus;
-
-  /// No description provided for @byType.
-  ///
-  /// In en, this message translates to:
-  /// **'By type'**
-  String get byType;
-
-  /// No description provided for @byInstance.
-  ///
-  /// In en, this message translates to:
-  /// **'By instance'**
-  String get byInstance;
-
   /// No description provided for @allInstances.
   ///
   /// In en, this message translates to:
   /// **'All instances'**
   String get allInstances;
-
-  /// No description provided for @chooseCategory.
-  ///
-  /// In en, this message translates to:
-  /// **'Choose a category'**
-  String get chooseCategory;
-
-  /// No description provided for @stoppedCompleted.
-  ///
-  /// In en, this message translates to:
-  /// **'Stopped / Completed'**
-  String get stoppedCompleted;
 
   /// No description provided for @unknownPath.
   ///
@@ -1904,24 +1586,6 @@ abstract class AppLocalizations {
   /// **'Add task'**
   String get addTaskDialogTitle;
 
-  /// No description provided for @uriTab.
-  ///
-  /// In en, this message translates to:
-  /// **'URI'**
-  String get uriTab;
-
-  /// No description provided for @torrentTab.
-  ///
-  /// In en, this message translates to:
-  /// **'Torrent'**
-  String get torrentTab;
-
-  /// No description provided for @metalinkTab.
-  ///
-  /// In en, this message translates to:
-  /// **'Metalink'**
-  String get metalinkTab;
-
   /// No description provided for @urlOrMagnetLink.
   ///
   /// In en, this message translates to:
@@ -1939,12 +1603,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Paste from clipboard'**
   String get pasteFromClipboard;
-
-  /// No description provided for @uriSupportHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Supports HTTP/HTTPS, FTP, SFTP, magnet and more.'**
-  String get uriSupportHint;
 
   /// No description provided for @selectTorrentFile.
   ///
@@ -1975,12 +1633,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No connected instances are available. Connect the built-in or a remote instance first.'**
   String get noConnectedInstancesAvailable;
-
-  /// No description provided for @tasksWillBeSentTo.
-  ///
-  /// In en, this message translates to:
-  /// **'Tasks will be sent to {target}.'**
-  String tasksWillBeSentTo(Object target);
 
   /// No description provided for @showAdvancedOptions.
   ///
@@ -2084,12 +1736,6 @@ abstract class AppLocalizations {
   /// **'Task added to {name} successfully'**
   String taskAddedToInstanceSuccess(Object name);
 
-  /// No description provided for @addTaskNoFileSelected.
-  ///
-  /// In en, this message translates to:
-  /// **'No file selected yet'**
-  String get addTaskNoFileSelected;
-
   /// No description provided for @addTaskSplitInvalid.
   ///
   /// In en, this message translates to:
@@ -2101,12 +1747,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Rename'**
   String get renameOutput;
-
-  /// No description provided for @renameOutputTip.
-  ///
-  /// In en, this message translates to:
-  /// **'Leave empty to keep the original filename'**
-  String get renameOutputTip;
 
   /// No description provided for @renameOutputPlaceholder.
   ///
@@ -2192,24 +1832,6 @@ abstract class AppLocalizations {
   /// **'Only downloaded files from built-in tasks will be deleted.'**
   String get deleteFilesOptionHint;
 
-  /// No description provided for @actionAcrossAllInstances.
-  ///
-  /// In en, this message translates to:
-  /// **'{action} across all connected instances'**
-  String actionAcrossAllInstances(Object action);
-
-  /// No description provided for @actionInInstance.
-  ///
-  /// In en, this message translates to:
-  /// **'{action} in {instance}'**
-  String actionInInstance(Object action, Object instance);
-
-  /// No description provided for @chooseActionScope.
-  ///
-  /// In en, this message translates to:
-  /// **'Choose where to apply this action.'**
-  String get chooseActionScope;
-
   /// No description provided for @noConnectedInstancesForAction.
   ///
   /// In en, this message translates to:
@@ -2227,12 +1849,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Add a task or switch filters to see downloads from connected instances.'**
   String get noTasksHint;
-
-  /// No description provided for @noDownloadDirectoryAvailable.
-  ///
-  /// In en, this message translates to:
-  /// **'No download directory available'**
-  String get noDownloadDirectoryAvailable;
 
   /// No description provided for @targetInstanceNotConnected.
   ///
@@ -2407,12 +2023,6 @@ abstract class AppLocalizations {
   /// **'Downloaded: {size} ({bytes} bytes)'**
   String downloadedWithValue(Object bytes, Object size);
 
-  /// No description provided for @progressWithValue.
-  ///
-  /// In en, this message translates to:
-  /// **'Progress: {progress}%'**
-  String progressWithValue(Object progress);
-
   /// No description provided for @downloadSpeedWithValue.
   ///
   /// In en, this message translates to:
@@ -2425,23 +2035,11 @@ abstract class AppLocalizations {
   /// **'Upload speed: {speed} ({bytes} bytes/s)'**
   String uploadSpeedWithValue(Object bytes, Object speed);
 
-  /// No description provided for @connectionsWithValue.
-  ///
-  /// In en, this message translates to:
-  /// **'Connections: {value}'**
-  String connectionsWithValue(Object value);
-
   /// No description provided for @saveLocationWithValue.
   ///
   /// In en, this message translates to:
   /// **'Save location: {value}'**
   String saveLocationWithValue(Object value);
-
-  /// No description provided for @taskTypeWithValue.
-  ///
-  /// In en, this message translates to:
-  /// **'Task type: {value}'**
-  String taskTypeWithValue(Object value);
 
   /// No description provided for @errorWithValue.
   ///
@@ -2695,12 +2293,6 @@ abstract class AppLocalizations {
   /// **'Tracker servers'**
   String get btTrackerServers;
 
-  /// No description provided for @btTrackerServersTip.
-  ///
-  /// In en, this message translates to:
-  /// **'Tracker servers, one per line or separated by commas'**
-  String get btTrackerServersTip;
-
   /// No description provided for @exampleProxy.
   ///
   /// In en, this message translates to:
@@ -2785,18 +2377,6 @@ abstract class AppLocalizations {
   /// **'User agent'**
   String get userAgent;
 
-  /// No description provided for @decrease.
-  ///
-  /// In en, this message translates to:
-  /// **'Decrease'**
-  String get decrease;
-
-  /// No description provided for @increase.
-  ///
-  /// In en, this message translates to:
-  /// **'Increase'**
-  String get increase;
-
   /// No description provided for @settingsSaved.
   ///
   /// In en, this message translates to:
@@ -2808,12 +2388,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Save only stores your changes and leaves the running built-in instance unchanged.'**
   String get settingsSaveOnlyHint;
-
-  /// No description provided for @settingsApplySpeedHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Save and Apply will update speed limit changes immediately when the built-in instance is connected.'**
-  String get settingsApplySpeedHint;
 
   /// No description provided for @settingsApplyLiveHint.
   ///
@@ -2928,12 +2502,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Started at: {value}'**
   String startedAtWithValue(Object value);
-
-  /// No description provided for @sourceLinks.
-  ///
-  /// In en, this message translates to:
-  /// **'Source links'**
-  String get sourceLinks;
 
   /// No description provided for @trackers.
   ///
@@ -3072,12 +2640,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Apply global upload and download speed limits'**
   String get speedLimitEnabledTip;
-
-  /// No description provided for @speedCapsuleTooltip.
-  ///
-  /// In en, this message translates to:
-  /// **'Download / upload speeds - click to edit limits'**
-  String get speedCapsuleTooltip;
 
   /// No description provided for @unlimited.
   ///
@@ -3264,12 +2826,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Chinese'**
   String get chinese;
-
-  /// No description provided for @trackerListInputHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Enter tracker URLs, one per line or separated by commas'**
-  String get trackerListInputHint;
 
   /// No description provided for @generateRpcSecret.
   ///

@@ -48,9 +48,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get builtinEngineStart => 'Start local engine';
 
   @override
-  String get ok => 'OK';
-
-  @override
   String get notConnected => 'Not Connected';
 
   @override
@@ -69,13 +66,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get quitApp => 'Quit';
 
   @override
-  String get connectFailed => 'Connect Failed';
-
-  @override
   String get connect => 'Connect';
-
-  @override
-  String get reconnect => 'Reconnect';
 
   @override
   String get disconnect => 'Disconnect';
@@ -96,9 +87,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String aria2Version(Object version) {
     return 'Aria2 Version: $version';
   }
-
-  @override
-  String get gettingVersion => 'Getting version...';
 
   @override
   String get loadSettingsFailed => 'Failed to load settings';
@@ -293,9 +281,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get openLogFolder => 'Open log folder';
 
   @override
-  String get openLogFolderTip => 'Reveal rotating log files on disk';
-
-  @override
   String failedToOpenLogFolder(Object error) {
     return 'Failed to open the log folder: $error';
   }
@@ -408,11 +393,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get stoppedTaskCountLabel => 'Stopped tasks';
 
   @override
-  String stoppedTasks(Object count) {
-    return 'Stopped: $count';
-  }
-
-  @override
   String get refresh => 'Refresh';
 
   @override
@@ -453,15 +433,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get remoteSettingsInfoTip =>
-      'These options are applied to the currently running remote aria2 instance, not to the saved connection profile.';
-
-  @override
   String get remoteSettingsRequiresConnectedInstance =>
       'Connect this remote instance before opening its aria2 settings.';
-
-  @override
-  String get remoteSettingsLoadFailed => 'Failed to load remote aria2 settings';
 
   @override
   String remoteSettingsLoadFailedWithError(Object error) {
@@ -522,9 +495,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get saveAndApply => 'Save & Apply';
 
   @override
-  String get basicSettings => 'Basic Settings';
-
-  @override
   String get rpcListenPort => 'RPC Listen Port';
 
   @override
@@ -564,37 +534,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get rpcHeadersConfigured => 'Custom RPC headers configured';
 
   @override
-  String get transferSettings => 'Transfer Settings';
-
-  @override
   String get maxConcurrentDownloads => 'Max Concurrent Downloads';
 
   @override
   String get maxConnectionPerServer => 'Max Connections Per Server';
 
   @override
-  String get downloadSegments => 'Download Segments';
-
-  @override
-  String get enableContinueDownload => 'Enable Continue Download';
-
-  @override
-  String get speedLimit => 'Speed Limit';
-
-  @override
-  String get globalDownloadLimit => 'Global Download Limit (KB/s)';
-
-  @override
   String get downloadLimitTip => '0 means no limit';
 
   @override
-  String get globalUploadLimit => 'Global Upload Limit (KB/s)';
-
-  @override
   String get uploadLimitTip => '0 means no limit';
-
-  @override
-  String get btPtSettings => 'BT/PT Settings';
 
   @override
   String get saveBtMetadata => 'Save BT Metadata';
@@ -609,13 +558,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get keepSeeding => 'Keep Seeding';
 
   @override
-  String get seedingRatio => 'Seeding Ratio';
-
-  @override
   String get seedingRatioTip => '0 means infinite';
-
-  @override
-  String get seedingTime => 'Seeding Time (minutes)';
 
   @override
   String get seedingTimeTip => '0 means infinite';
@@ -631,12 +574,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get excludedTrackers => 'Excluded Trackers';
 
   @override
-  String get trackersTip => 'Separate multiple trackers with commas';
-
-  @override
-  String get networkSettings => 'Network Settings';
-
-  @override
   String get globalProxy => 'Global Proxy';
 
   @override
@@ -645,15 +582,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get enableProxyTip =>
       'Enable or disable proxy settings without losing the saved proxy address';
-
-  @override
-  String get proxyFormat => 'Format: http://proxy:port';
-
-  @override
-  String get noProxyAddresses => 'No Proxy Addresses';
-
-  @override
-  String get noProxyTip => 'Separate multiple addresses with commas';
 
   @override
   String get dhtListenPort => 'DHT Listen Port';
@@ -669,9 +597,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Use router port mapping for BT and DHT ports. When a BT port range is configured, only the first resolved BT port is mapped.';
 
   @override
-  String get fileSettings => 'File Settings';
-
-  @override
   String get downloadDir => 'Download Directory';
 
   @override
@@ -679,17 +604,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get remoteDownloadDirHint => 'Enter the remote server path manually';
-
-  @override
-  String get selectDir => 'Select';
-
-  @override
-  String failedToGetTasks(Object error) {
-    return 'Failed to get tasks: $error';
-  }
-
-  @override
-  String get taskAddedSuccess => 'Task added successfully';
 
   @override
   String get noConnectedInstance => 'No connected instance';
@@ -721,22 +635,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get filterAll => 'All';
 
   @override
-  String get filterDownloading => 'Downloading';
-
-  @override
-  String get filterPaused => 'Paused';
-
-  @override
-  String get filterStopped => 'Stopped';
-
-  @override
-  String get filterComplete => 'Complete';
-
-  @override
   String get addTask => 'Add Task';
-
-  @override
-  String get addUrl => 'Add URL';
 
   @override
   String get addTorrent => 'Add Torrent';
@@ -748,22 +647,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get addUri => 'Add URI';
 
   @override
-  String get enterUrl => 'Enter URL';
-
-  @override
-  String get urlHint => 'http://example.com/file.zip';
-
-  @override
-  String get saveTo => 'Save to';
-
-  @override
-  String get selectDownloadDir => 'Select download directory';
-
-  @override
   String get taskName => 'Task Name';
-
-  @override
-  String get taskNameTip => 'Leave empty to use original filename';
 
   @override
   String get instances => 'Instances';
@@ -774,12 +658,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get clickToAddInstance =>
       'Click the button in the bottom right to add a new instance';
-
-  @override
-  String get instanceOnline => 'Instance online';
-
-  @override
-  String get instanceOffline => 'Instance offline or cannot connect';
 
   @override
   String checkStatusFailed(Object error) {
@@ -802,11 +680,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get instanceDeletedSuccess => 'Instance deleted successfully';
-
-  @override
-  String deleteFailed(Object error) {
-    return 'Delete failed: $error';
-  }
 
   @override
   String get instanceUpdatedSuccess => 'Instance updated successfully';
@@ -846,9 +719,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get instanceName => 'Instance Name';
 
   @override
-  String get instanceNameTip => 'Enter instance name';
-
-  @override
   String get host => 'Host';
 
   @override
@@ -865,13 +735,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get https => 'HTTPS';
-
-  @override
-  String get rpcSecretHint => 'RPC secret token';
-
-  @override
-  String get confirmDeleteTip =>
-      'Are you sure you want to delete this instance?';
 
   @override
   String get confirm => 'Confirm';
@@ -932,11 +795,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Version will appear after connection';
 
   @override
-  String builtInDefaultInstance(Object name) {
-    return '$name (Built-in default)';
-  }
-
-  @override
   String builtInInstance(Object name) {
     return '$name (Built-in)';
   }
@@ -966,34 +824,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get speed => 'Speed';
 
   @override
-  String get pauseAll => 'Pause All';
-
-  @override
-  String get resumeAll => 'Resume All';
-
-  @override
-  String get deleteAll => 'Delete All';
-
-  @override
-  String get allTasksLabel => 'All tasks';
-
-  @override
-  String get byStatus => 'By status';
-
-  @override
-  String get byType => 'By type';
-
-  @override
-  String get byInstance => 'By instance';
-
-  @override
   String get allInstances => 'All instances';
-
-  @override
-  String get chooseCategory => 'Choose a category';
-
-  @override
-  String get stoppedCompleted => 'Stopped / Completed';
 
   @override
   String get unknownPath => 'Unknown path';
@@ -1007,15 +838,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get addTaskDialogTitle => 'Add task';
 
   @override
-  String get uriTab => 'URI';
-
-  @override
-  String get torrentTab => 'Torrent';
-
-  @override
-  String get metalinkTab => 'Metalink';
-
-  @override
   String get urlOrMagnetLink => 'URL or magnet link';
 
   @override
@@ -1023,10 +845,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pasteFromClipboard => 'Paste from clipboard';
-
-  @override
-  String get uriSupportHint =>
-      'Supports HTTP/HTTPS, FTP, SFTP, magnet and more.';
 
   @override
   String get selectTorrentFile => 'Select torrent file';
@@ -1043,11 +861,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get noConnectedInstancesAvailable =>
       'No connected instances are available. Connect the built-in or a remote instance first.';
-
-  @override
-  String tasksWillBeSentTo(Object target) {
-    return 'Tasks will be sent to $target.';
-  }
 
   @override
   String get showAdvancedOptions => 'Show advanced options';
@@ -1115,16 +928,10 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get addTaskNoFileSelected => 'No file selected yet';
-
-  @override
   String get addTaskSplitInvalid => 'Split count must be a positive integer.';
 
   @override
   String get renameOutput => 'Rename';
-
-  @override
-  String get renameOutputTip => 'Leave empty to keep the original filename';
 
   @override
   String get renameOutputPlaceholder => 'Optional';
@@ -1173,19 +980,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Only downloaded files from built-in tasks will be deleted.';
 
   @override
-  String actionAcrossAllInstances(Object action) {
-    return '$action across all connected instances';
-  }
-
-  @override
-  String actionInInstance(Object action, Object instance) {
-    return '$action in $instance';
-  }
-
-  @override
-  String get chooseActionScope => 'Choose where to apply this action.';
-
-  @override
   String get noConnectedInstancesForAction =>
       'No connected instances are available for this action.';
 
@@ -1195,9 +989,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get noTasksHint =>
       'Add a task or switch filters to see downloads from connected instances.';
-
-  @override
-  String get noDownloadDirectoryAvailable => 'No download directory available';
 
   @override
   String get targetInstanceNotConnected =>
@@ -1324,11 +1115,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String progressWithValue(Object progress) {
-    return 'Progress: $progress%';
-  }
-
-  @override
   String downloadSpeedWithValue(Object bytes, Object speed) {
     return 'Download speed: $speed ($bytes bytes/s)';
   }
@@ -1339,18 +1125,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String connectionsWithValue(Object value) {
-    return 'Connections: $value';
-  }
-
-  @override
   String saveLocationWithValue(Object value) {
     return 'Save location: $value';
-  }
-
-  @override
-  String taskTypeWithValue(Object value) {
-    return 'Task type: $value';
   }
 
   @override
@@ -1493,10 +1269,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get btTrackerServers => 'Tracker servers';
 
   @override
-  String get btTrackerServersTip =>
-      'Tracker servers, one per line or separated by commas';
-
-  @override
   String get exampleProxy => 'Example: http://proxy:port';
 
   @override
@@ -1544,21 +1316,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get userAgent => 'User agent';
 
   @override
-  String get decrease => 'Decrease';
-
-  @override
-  String get increase => 'Increase';
-
-  @override
   String get settingsSaved => 'Settings saved';
 
   @override
   String get settingsSaveOnlyHint =>
       'Save only stores your changes and leaves the running built-in instance unchanged.';
-
-  @override
-  String get settingsApplySpeedHint =>
-      'Save and Apply will update speed limit changes immediately when the built-in instance is connected.';
 
   @override
   String get settingsApplyLiveHint =>
@@ -1635,9 +1397,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get sourceLinks => 'Source links';
-
-  @override
   String get trackers => 'Trackers';
 
   @override
@@ -1709,10 +1468,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get speedLimitEnabledTip =>
       'Apply global upload and download speed limits';
-
-  @override
-  String get speedCapsuleTooltip =>
-      'Download / upload speeds - click to edit limits';
 
   @override
   String get unlimited => 'unlimited';
@@ -1821,10 +1576,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get chinese => 'Chinese';
-
-  @override
-  String get trackerListInputHint =>
-      'Enter tracker URLs, one per line or separated by commas';
 
   @override
   String get generateRpcSecret => 'Generate random secret';
