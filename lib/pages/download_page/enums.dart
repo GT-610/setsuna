@@ -7,4 +7,4 @@ enum DownloadStatus { active, waiting, stopped }
 enum TaskViewFilter { all, active, completed }
 
 /// Define task sort option enum
-enum TaskSortOption { name, progress, size, speed, instance }
+enum TaskSortOption { startTime, name, progress, size, speed, instance }

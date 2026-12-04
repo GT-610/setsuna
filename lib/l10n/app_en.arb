@@ -698,5 +698,9 @@
   "removeTask": "Remove",
   "openInstancePage": "Open instances",
   "inProgress": "In progress",
-  "confirmRemoveSelectedTasks": "Remove the selected tasks?"
+  "confirmRemoveSelectedTasks": "Remove the selected tasks?",
+  "startTime": "Start time",
+  "openFile": "Open file",
+  "downloadedFileDoesNotExist": "The downloaded file does not exist yet.",
+  "cannotOpenDownloadedFile": "Could not open the downloaded file."
 }

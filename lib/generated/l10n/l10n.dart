@@ -3384,6 +3384,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Remove the selected tasks?'**
   String get confirmRemoveSelectedTasks;
+
+  /// No description provided for @startTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Start time'**
+  String get startTime;
+
+  /// No description provided for @openFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Open file'**
+  String get openFile;
+
+  /// No description provided for @downloadedFileDoesNotExist.
+  ///
+  /// In en, this message translates to:
+  /// **'The downloaded file does not exist yet.'**
+  String get downloadedFileDoesNotExist;
+
+  /// No description provided for @cannotOpenDownloadedFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open the downloaded file.'**
+  String get cannotOpenDownloadedFile;
 }
 
 class _AppLocalizationsDelegate

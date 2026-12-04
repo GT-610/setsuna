@@ -698,5 +698,9 @@
   "removeTask": "移除",
   "openInstancePage": "打开实例页",
   "inProgress": "进行中",
-  "confirmRemoveSelectedTasks": "确定要移除选中的任务吗？"
+  "confirmRemoveSelectedTasks": "确定要移除选中的任务吗？",
+  "startTime": "开始时间",
+  "openFile": "打开文件",
+  "downloadedFileDoesNotExist": "已下载文件还不存在。",
+  "cannotOpenDownloadedFile": "无法打开已下载文件。"
 }

@@ -1810,4 +1810,16 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get confirmRemoveSelectedTasks => '确定要移除选中的任务吗？';
+
+  @override
+  String get startTime => '开始时间';
+
+  @override
+  String get openFile => '打开文件';
+
+  @override
+  String get downloadedFileDoesNotExist => '已下载文件还不存在。';
+
+  @override
+  String get cannotOpenDownloadedFile => '无法打开已下载文件。';
 }

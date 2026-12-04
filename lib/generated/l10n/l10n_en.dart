@@ -1891,4 +1891,17 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get confirmRemoveSelectedTasks => 'Remove the selected tasks?';
+
+  @override
+  String get startTime => 'Start time';
+
+  @override
+  String get openFile => 'Open file';
+
+  @override
+  String get downloadedFileDoesNotExist =>
+      'The downloaded file does not exist yet.';
+
+  @override
+  String get cannotOpenDownloadedFile => 'Could not open the downloaded file.';
 }

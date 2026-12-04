@@ -40,8 +40,8 @@ class DownloadPageState extends State<DownloadPage>
   );
 
   TaskViewFilter _viewFilter = TaskViewFilter.all;
-  TaskSortOption _sortOption = TaskSortOption.name;
-  bool _sortDescending = false;
+  TaskSortOption _sortOption = TaskSortOption.startTime;
+  bool _sortDescending = true;
   Map<String, String> _instanceNames = {};
 
   InstanceManager? instanceManager;
@@ -399,6 +399,11 @@ class DownloadPageState extends State<DownloadPage>
           TaskSortOption.speed => left.downloadSpeedBytes.compareTo(
             right.downloadSpeedBytes,
           ),
+          TaskSortOption.startTime =>
+            (left.startTime ?? DateTime.fromMillisecondsSinceEpoch(0))
+                .compareTo(
+                  right.startTime ?? DateTime.fromMillisecondsSinceEpoch(0),
+                ),
           _ => 0,
         };
         if (result != 0) return _sortDescending ? -result : result;
@@ -914,6 +919,7 @@ class DownloadPageState extends State<DownloadPage>
 
   String _sortLabel(AppLocalizations l10n, TaskSortOption option) {
     return switch (option) {
+      TaskSortOption.startTime => l10n.startTime,
       TaskSortOption.name => l10n.name,
       TaskSortOption.progress => l10n.progress,
       TaskSortOption.size => l10n.size,

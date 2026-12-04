@@ -13,6 +13,7 @@ enum _TaskMenuAction {
   resume,
   stopSeeding,
   retry,
+  openFile,
   openDirectory,
   remove,
   removeWithFiles,
@@ -257,6 +258,15 @@ class TaskTile extends StatelessWidget {
           value: _TaskMenuAction.retry,
           child: _MenuLabel(icon: Icons.refresh, label: l10n.retry),
         ),
+      if (task.status == DownloadStatus.stopped &&
+          task.taskStatus == 'complete')
+        PopupMenuItem(
+          value: _TaskMenuAction.openFile,
+          child: _MenuLabel(
+            icon: Icons.open_in_new_outlined,
+            label: l10n.openFile,
+          ),
+        ),
       PopupMenuItem(
         value: _TaskMenuAction.openDirectory,
         child: _MenuLabel(
@@ -317,6 +327,9 @@ class TaskTile extends StatelessWidget {
         return;
       case _TaskMenuAction.retry:
         await DownloadTaskService.retryTask(context, task, onTaskUpdated);
+        return;
+      case _TaskMenuAction.openFile:
+        await TaskUtils.openDownloadedFile(context, task);
         return;
       case _TaskMenuAction.openDirectory:
         await TaskUtils.openDownloadDirectory(context, task);
