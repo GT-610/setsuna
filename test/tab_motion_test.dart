@@ -15,7 +15,9 @@ void main() {
       .descendant(of: find.byType(InstantTabView), matching: find.byType(type))
       .first;
 
-  testWidgets('tab content swaps at once and fades in', (tester) async {
+  testWidgets('tab switch fades out, swaps at the midpoint, fades in', (
+    tester,
+  ) async {
     final settings = Settings(
       repository: MemorySettingsRepository(<String, dynamic>{}),
     );
@@ -40,25 +42,22 @@ void main() {
 
     await tester.tap(find.widgetWithText(Tab, 'System Integration'));
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 40));
+    // Early in the transition the first tab is still the one on screen and the
+    // fade-out has already started.
+    await tester.pump(const Duration(milliseconds: 25));
+    expect(tester.widget<IndexedStack>(inView(IndexedStack)).index, 0);
+    final earlyOpacity = tester.widget<Opacity>(inView(Opacity)).opacity;
+    expect(earlyOpacity, lessThan(1));
+    expect(earlyOpacity, greaterThan(0.2));
 
-    // The new tab is already the displayed one; only its fade-in and offset
-    // are still running.
-    expect(controller.index, 1);
+    // Past the midpoint the index has swapped and opacity is on its way back.
+    await tester.pump(const Duration(milliseconds: 120));
     expect(tester.widget<IndexedStack>(inView(IndexedStack)).index, 1);
-    final opacity = tester.widget<Opacity>(inView(Opacity)).opacity;
-    expect(opacity, lessThan(1));
-    expect(opacity, greaterThan(0));
-    expect(
-      tester.widget<Transform>(inView(Transform)).transform.getTranslation().x,
-      greaterThan(0),
-    );
+    expect(tester.widget<Opacity>(inView(Opacity)).opacity, lessThan(1));
 
     await tester.pumpAndSettle();
     expect(tester.widget<Opacity>(inView(Opacity)).opacity, 1);
-    expect(
-      tester.widget<Transform>(inView(Transform)).transform.getTranslation().x,
-      0,
-    );
+    expect(tester.widget<IndexedStack>(inView(IndexedStack)).index, 1);
+    expect(controller.index, 1);
   });
 }
