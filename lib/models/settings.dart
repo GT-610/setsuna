@@ -18,6 +18,9 @@ class Settings extends ChangeNotifier with Loggable {
   Settings({SettingsRepository? repository})
     : _repository = repository ?? SettingsRepository();
 
+  /// Default engine user agent, shared with [EngineOptions].
+  static const String defaultUserAgent = _defaultUserAgent;
+
   final SettingsRepository _repository;
   bool _credentialsBlocked = false;
   bool _isDisposed = false;

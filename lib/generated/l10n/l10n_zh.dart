@@ -463,19 +463,31 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String get engineSettingsRpcPortInvalid => 'RPC 端口需在 1024 到 65535 之间';
+
+  @override
+  String get directorySelectionFailed => '无法打开所选文件夹';
+
+  @override
+  String get engineSettingsDownloadDirRequired => '下载目录不能为空';
+
+  @override
+  String get engineSettingsSeedRatioInvalid => '做种比例必须是有效数字';
+
+  @override
+  String get engineSettingsBtPortRequired => 'BT 监听端口不能为空';
+
+  @override
+  String get engineSettingsBtPortInvalid => 'BT 监听端口需为端口或端口范围，例如 6881-6999';
+
+  @override
+  String get engineSettingsDhtPortRequired => 'DHT 监听端口不能为空';
+
+  @override
+  String get engineSettingsDhtPortInvalid => 'DHT 监听端口需为 1 到 65535 之间的单个端口';
+
+  @override
   String get remoteSettingsNoChanges => '没有需要保存的远程 aria2 设置改动';
-
-  @override
-  String get remoteSettingsDownloadDirRequired => '远程下载目录不能为空';
-
-  @override
-  String get remoteSettingsInvalidSeedRatio => '做种比例必须是有效数字';
-
-  @override
-  String get remoteSettingsBtPortRequired => 'BT 监听端口不能为空';
-
-  @override
-  String get remoteSettingsDhtPortRequired => 'DHT 监听端口不能为空';
 
   @override
   String get save => '保存';

@@ -890,58 +890,50 @@ class _MainWindowState extends State<MainWindow> with WindowListener, Loggable {
     final colorScheme = Theme.of(context).colorScheme;
 
     return Scaffold(
-      body: LayoutBuilder(
-        builder: (context, constraints) {
-          final extended = constraints.maxWidth >= 1000;
-          return Row(
-            children: [
-              NavigationRail(
-                selectedIndex: _selectedIndex,
-                onDestinationSelected: _onDestinationSelected,
-                extended: extended,
-                labelType: extended
-                    ? NavigationRailLabelType.none
-                    : NavigationRailLabelType.all,
-                backgroundColor: colorScheme.surfaceContainerLowest,
-                indicatorColor: colorScheme.secondaryContainer,
-                leading: Container(
-                  padding: const EdgeInsets.only(top: 16, bottom: 8),
-                  alignment: Alignment.center,
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(12),
-                    child: Image.asset(
-                      kAppLogoAssetPath,
-                      width: 40,
-                      height: 40,
-                      fit: BoxFit.cover,
-                    ),
-                  ),
+      body: Row(
+        children: [
+          NavigationRail(
+            selectedIndex: _selectedIndex,
+            onDestinationSelected: _onDestinationSelected,
+            labelType: NavigationRailLabelType.selected,
+            backgroundColor: colorScheme.surfaceContainerLowest,
+            indicatorColor: colorScheme.secondaryContainer,
+            leading: Container(
+              padding: const EdgeInsets.only(top: 16, bottom: 8),
+              alignment: Alignment.center,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: Image.asset(
+                  kAppLogoAssetPath,
+                  width: 40,
+                  height: 40,
+                  fit: BoxFit.cover,
                 ),
-                destinations: [
-                  NavigationRailDestination(
-                    icon: const Icon(Icons.download_outlined),
-                    selectedIcon: const Icon(Icons.download),
-                    label: Text(l10n.download),
-                  ),
-                  NavigationRailDestination(
-                    icon: const Icon(Icons.dns_outlined),
-                    selectedIcon: const Icon(Icons.dns),
-                    label: Text(l10n.instance),
-                  ),
-                  NavigationRailDestination(
-                    icon: const Icon(Icons.settings_outlined),
-                    selectedIcon: const Icon(Icons.settings),
-                    label: Text(l10n.settings),
-                  ),
-                ],
               ),
-              const VerticalDivider(width: 1),
-              Expanded(
-                child: IndexedStack(index: _selectedIndex, children: pages),
+            ),
+            destinations: [
+              NavigationRailDestination(
+                icon: const Icon(Icons.download_outlined),
+                selectedIcon: const Icon(Icons.download),
+                label: Text(l10n.download),
+              ),
+              NavigationRailDestination(
+                icon: const Icon(Icons.dns_outlined),
+                selectedIcon: const Icon(Icons.dns),
+                label: Text(l10n.instance),
+              ),
+              NavigationRailDestination(
+                icon: const Icon(Icons.settings_outlined),
+                selectedIcon: const Icon(Icons.settings),
+                label: Text(l10n.settings),
               ),
             ],
-          );
-        },
+          ),
+          const VerticalDivider(width: 1),
+          Expanded(
+            child: IndexedStack(index: _selectedIndex, children: pages),
+          ),
+        ],
       ),
       bottomNavigationBar: _StatusBar(
         onOpenInstancePage: () => _onDestinationSelected(1),

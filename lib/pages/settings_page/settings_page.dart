@@ -16,6 +16,7 @@ import '../../utils/logging.dart';
 import '../../widgets/app_card.dart';
 import '../../widgets/section_title.dart';
 import '../../widgets/sized_loading.dart';
+import '../../widgets/synced_tab_controller.dart';
 import '../builtin_instance_settings_page.dart';
 import './components/appearance_dialog.dart';
 import './components/speed_limit_card.dart';
@@ -36,10 +37,19 @@ class SettingsPage extends StatefulWidget {
   State<SettingsPage> createState() => _SettingsPageState();
 }
 
+enum _SettingsTab { general, system, about }
+
 class _SettingsPageState extends State<SettingsPage>
-    with AutomaticKeepAliveClientMixin, Loggable {
+    with
+        AutomaticKeepAliveClientMixin,
+        Loggable,
+        SingleTickerProviderStateMixin {
   String _versionLabel = '';
   bool _isLoading = true;
+  late final TabController _tabController = SyncedTabController(
+    length: _SettingsTab.values.length,
+    vsync: this,
+  );
   bool _isCheckingForUpdates = false;
 
   @override
@@ -49,11 +59,6 @@ class _SettingsPageState extends State<SettingsPage>
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _loadSettings();
     });
-  }
-
-  @override
-  void dispose() {
-    super.dispose();
   }
 
   Future<void> _loadSettings() async {
@@ -94,48 +99,77 @@ class _SettingsPageState extends State<SettingsPage>
     final l10n = AppLocalizations.of(context)!;
 
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.settings)),
-      body: LayoutBuilder(
-        builder: (context, constraints) {
-          final horizontal = constraints.maxWidth > 800
-              ? (constraints.maxWidth - 760) / 2
-              : 20.0;
-          return SingleChildScrollView(
-            padding: EdgeInsets.fromLTRB(horizontal, 12, horizontal, 24),
-            child: Column(
-              children: [
-                _buildSection(_buildBehaviorSection(settings, l10n)),
-                _buildSection(_buildSpeedSection(settings, l10n)),
-                _buildSection(_buildAppearanceSection(settings, l10n)),
-                _buildSection(_buildMaintenanceSection(l10n)),
-                _buildSection(_buildDesktopShellSection(settings, l10n)),
-                if (ProtocolIntegrationService().isSupported)
-                  _buildSection(_buildProtocolSection(settings, l10n)),
-                _buildSection(
-                  _SettingsSection(
-                    title: l10n.instanceSettings,
-                    child: ListTile(
-                      title: Text(l10n.builtin),
-                      subtitle: Text(settings.downloadDir),
-                      trailing: const Icon(Icons.chevron_right),
-                      onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => const BuiltinInstanceSettingsPage(),
-                        ),
-                      ),
-                    ),
+      appBar: AppBar(
+        title: Text(l10n.settings),
+        bottom: TabBar(
+          controller: _tabController,
+          dividerHeight: 0,
+          tabAlignment: TabAlignment.start,
+          isScrollable: true,
+          tabs: _SettingsTab.values
+              .map((tab) => Tab(text: _tabTitle(tab, l10n)))
+              .toList(growable: false),
+        ),
+      ),
+      body: TabBarView(
+        controller: _tabController,
+        children: [
+          _buildTabView([
+            _buildBehaviorSection(settings, l10n),
+            _buildSpeedSection(settings, l10n),
+            _buildAppearanceSection(settings, l10n),
+            _buildMaintenanceSection(l10n),
+          ]),
+          _buildTabView([
+            _buildDesktopShellSection(settings, l10n),
+            if (ProtocolIntegrationService().isSupported)
+              _buildProtocolSection(settings, l10n),
+            _SettingsSection(
+              title: l10n.instanceSettings,
+              child: ListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(l10n.builtin),
+                subtitle: Text(settings.downloadDir),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const BuiltinInstanceSettingsPage(),
                   ),
                 ),
-                _buildSection(
-                  _SettingsSection(
-                    title: l10n.about,
-                    child: _buildAboutContent(l10n),
-                  ),
-                ),
-              ],
+              ),
             ),
-          );
-        },
+          ]),
+          _buildTabView([
+            _SettingsSection(
+              title: l10n.about,
+              child: _buildAboutContent(l10n),
+            ),
+          ]),
+        ],
+      ),
+    );
+  }
+
+  String _tabTitle(_SettingsTab tab, AppLocalizations l10n) {
+    return switch (tab) {
+      _SettingsTab.general => l10n.globalSettings,
+      _SettingsTab.system => l10n.systemIntegration,
+      _SettingsTab.about => l10n.about,
+    };
+  }
+
+  Widget _buildTabView(List<_SettingsSection> sections) {
+    return Align(
+      alignment: Alignment.topCenter,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 760),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: sections.map(_buildSection).toList(growable: false),
+          ),
+        ),
       ),
     );
   }
@@ -148,6 +182,12 @@ class _SettingsPageState extends State<SettingsPage>
         children: [SectionTitle(section.title), section.child],
       ),
     );
+  }
+
+  @override
+  void dispose() {
+    _tabController.dispose();
+    super.dispose();
   }
 
   @override

@@ -85,6 +85,7 @@ void main() {
 
     final httpChip = find.widgetWithText(FilterChip, 'HTTP(S)');
     await tester.ensureVisible(httpChip);
+    await tester.pumpAndSettle();
     await tester.tap(httpChip);
     await tester.pumpAndSettle();
 
@@ -107,6 +108,7 @@ void main() {
 
     final httpChip = find.widgetWithText(FilterChip, 'HTTP(S)');
     await tester.ensureVisible(httpChip);
+    await tester.pumpAndSettle();
     await tester.tap(httpChip);
     await tester.pump();
 
@@ -130,6 +132,7 @@ void main() {
 
     final checkTile = find.text('Check for updates');
     await tester.ensureVisible(checkTile);
+    await tester.pumpAndSettle();
     expect(find.byIcon(Icons.refresh_rounded), findsOneWidget);
     await tester.tap(checkTile);
     await tester.pump();
@@ -146,6 +149,7 @@ void main() {
 
     final checkTile = find.text('Check for updates');
     await tester.ensureVisible(checkTile);
+    await tester.pumpAndSettle();
     await tester.tap(checkTile);
     await tester.pump();
     await tester.tap(checkTile);

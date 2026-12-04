@@ -480,22 +480,37 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get remoteSettingsNoChanges =>
-      'No remote aria2 setting changes to save';
+  String get engineSettingsRpcPortInvalid =>
+      'RPC port must be between 1024 and 65535';
 
   @override
-  String get remoteSettingsDownloadDirRequired =>
-      'The remote download directory cannot be empty';
+  String get directorySelectionFailed => 'Could not open the selected folder';
 
   @override
-  String get remoteSettingsInvalidSeedRatio =>
+  String get engineSettingsDownloadDirRequired =>
+      'Download directory cannot be empty';
+
+  @override
+  String get engineSettingsSeedRatioInvalid =>
       'Seed ratio must be a valid number';
 
   @override
-  String get remoteSettingsBtPortRequired => 'BT listen port cannot be empty';
+  String get engineSettingsBtPortRequired => 'BT listen port cannot be empty';
 
   @override
-  String get remoteSettingsDhtPortRequired => 'DHT listen port cannot be empty';
+  String get engineSettingsBtPortInvalid =>
+      'BT listen port must be a port or a range such as 6881-6999';
+
+  @override
+  String get engineSettingsDhtPortRequired => 'DHT listen port cannot be empty';
+
+  @override
+  String get engineSettingsDhtPortInvalid =>
+      'DHT listen port must be a single port between 1 and 65535';
+
+  @override
+  String get remoteSettingsNoChanges =>
+      'No remote aria2 setting changes to save';
 
   @override
   String get save => 'Save';

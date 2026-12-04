@@ -932,35 +932,59 @@ abstract class AppLocalizations {
   /// **'Failed to save remote aria2 settings: {error}'**
   String remoteSettingsSaveFailedWithError(Object error);
 
+  /// No description provided for @engineSettingsRpcPortInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'RPC port must be between 1024 and 65535'**
+  String get engineSettingsRpcPortInvalid;
+
+  /// No description provided for @directorySelectionFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open the selected folder'**
+  String get directorySelectionFailed;
+
+  /// No description provided for @engineSettingsDownloadDirRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Download directory cannot be empty'**
+  String get engineSettingsDownloadDirRequired;
+
+  /// No description provided for @engineSettingsSeedRatioInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Seed ratio must be a valid number'**
+  String get engineSettingsSeedRatioInvalid;
+
+  /// No description provided for @engineSettingsBtPortRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'BT listen port cannot be empty'**
+  String get engineSettingsBtPortRequired;
+
+  /// No description provided for @engineSettingsBtPortInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'BT listen port must be a port or a range such as 6881-6999'**
+  String get engineSettingsBtPortInvalid;
+
+  /// No description provided for @engineSettingsDhtPortRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'DHT listen port cannot be empty'**
+  String get engineSettingsDhtPortRequired;
+
+  /// No description provided for @engineSettingsDhtPortInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'DHT listen port must be a single port between 1 and 65535'**
+  String get engineSettingsDhtPortInvalid;
+
   /// No description provided for @remoteSettingsNoChanges.
   ///
   /// In en, this message translates to:
   /// **'No remote aria2 setting changes to save'**
   String get remoteSettingsNoChanges;
-
-  /// No description provided for @remoteSettingsDownloadDirRequired.
-  ///
-  /// In en, this message translates to:
-  /// **'The remote download directory cannot be empty'**
-  String get remoteSettingsDownloadDirRequired;
-
-  /// No description provided for @remoteSettingsInvalidSeedRatio.
-  ///
-  /// In en, this message translates to:
-  /// **'Seed ratio must be a valid number'**
-  String get remoteSettingsInvalidSeedRatio;
-
-  /// No description provided for @remoteSettingsBtPortRequired.
-  ///
-  /// In en, this message translates to:
-  /// **'BT listen port cannot be empty'**
-  String get remoteSettingsBtPortRequired;
-
-  /// No description provided for @remoteSettingsDhtPortRequired.
-  ///
-  /// In en, this message translates to:
-  /// **'DHT listen port cannot be empty'**
-  String get remoteSettingsDhtPortRequired;
 
   /// No description provided for @save.
   ///
