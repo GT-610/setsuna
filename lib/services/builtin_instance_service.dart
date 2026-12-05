@@ -302,12 +302,7 @@ class BuiltinInstanceService with Loggable {
 
       if (await _adoptPersistedProcess()) {
         if (generation != _startupGeneration) {
-          final adoptedPid = _managedPid;
-          _managedPid = null;
-          _isConnected = false;
-          if (adoptedPid != null) {
-            Process.killPid(adoptedPid);
-          }
+          _discardStaleEngine(_managedPid);
           return false;
         }
         i('Adopted existing built-in Aria2 process, PID: $_managedPid');
@@ -321,7 +316,7 @@ class BuiltinInstanceService with Loggable {
           );
       if (legacyPid != null) {
         if (generation != _startupGeneration) {
-          Process.killPid(legacyPid);
+          _discardStaleEngine(legacyPid);
           return false;
         }
         _managedPid = legacyPid;
@@ -809,6 +804,17 @@ class BuiltinInstanceService with Loggable {
       ),
       status: ConnectionStatus.disconnected,
     );
+  }
+
+  /// Stops an engine that a superseded start adopted or discovered, so it does
+  /// not keep running after the service that owns it is gone.
+  void _discardStaleEngine(int? pid) {
+    _managedPid = null;
+    _isConnected = false;
+    _activeRpcPort = null;
+    if (pid != null) {
+      Process.killPid(pid);
+    }
   }
 
   void dispose() {

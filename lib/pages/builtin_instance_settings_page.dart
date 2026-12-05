@@ -641,9 +641,10 @@ class _BuiltinInstanceSettingsPageState
       return;
     }
 
-    if (mounted) {
-      _showProgressDialog(l10n.restartingBuiltinInstance);
+    if (!mounted) {
+      return;
     }
+    _showProgressDialog(l10n.restartingBuiltinInstance);
 
     try {
       final instanceManager = Provider.of<InstanceManager>(
@@ -701,6 +702,9 @@ class _BuiltinInstanceSettingsPageState
   }
 
   Future<void> _refreshBuiltinInstanceSnapshot() async {
+    if (!mounted) {
+      return;
+    }
     final instanceManager = Provider.of<InstanceManager>(
       context,
       listen: false,
