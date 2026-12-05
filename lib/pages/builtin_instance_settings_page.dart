@@ -97,111 +97,118 @@ class _BuiltinInstanceSettingsPageState
     final l10n = AppLocalizations.of(context)!;
     final settings = Provider.of<Settings>(context);
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(l10n.instanceSettings),
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          onPressed: () => _showBackConfirmationDialog(context, settings),
+    return PopScope(
+      canPop: !_isBusy,
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(l10n.instanceSettings),
+          leading: IconButton(
+            icon: const Icon(Icons.arrow_back),
+            onPressed: _isBusy
+                ? null
+                : () => _showBackConfirmationDialog(context, settings),
+          ),
+          actions: [
+            TextButton(
+              onPressed: _hasChanges(settings) && !_isBusy
+                  ? () => _saveSettings(settings)
+                  : null,
+              child: Text(l10n.save),
+            ),
+            TextButton(
+              onPressed:
+                  !_hasChanges(settings) &&
+                      !_isBusy &&
+                      _effectiveApplyMode(settings) !=
+                          BuiltinInstanceApplyMode.none
+                  ? () => _applySavedSettings(settings)
+                  : null,
+              child: Text(l10n.apply),
+            ),
+            TextButton(
+              onPressed:
+                  (_hasChanges(settings) ||
+                          _effectiveApplyMode(settings) !=
+                              BuiltinInstanceApplyMode.none) &&
+                      !_isBusy
+                  ? () => _saveAndApplySettings(settings)
+                  : null,
+              child: _isSaving
+                  ? const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: SizedLoading.small,
+                    )
+                  : Text(l10n.saveAndApply),
+            ),
+          ],
         ),
-        actions: [
-          TextButton(
-            onPressed: _hasChanges(settings) && !_isBusy
-                ? () => _saveSettings(settings)
-                : null,
-            child: Text(l10n.save),
-          ),
-          TextButton(
-            onPressed:
-                !_hasChanges(settings) &&
-                    !_isBusy &&
-                    _effectiveApplyMode(settings) !=
-                        BuiltinInstanceApplyMode.none
-                ? () => _applySavedSettings(settings)
-                : null,
-            child: Text(l10n.apply),
-          ),
-          TextButton(
-            onPressed:
-                (_hasChanges(settings) ||
-                        _effectiveApplyMode(settings) !=
-                            BuiltinInstanceApplyMode.none) &&
-                    !_isBusy
-                ? () => _saveAndApplySettings(settings)
-                : null,
-            child: _isSaving
-                ? const SizedBox(
-                    width: 16,
-                    height: 16,
-                    child: SizedLoading.small,
-                  )
-                : Text(l10n.saveAndApply),
-          ),
-        ],
-      ),
-      body: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
-            child: _buildApplyHintCard(settings),
-          ),
-          Expanded(
-            child: Align(
-              alignment: Alignment.topCenter,
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 760),
-                child: EngineOptionsEditor(
-                  options: _options,
-                  enabled: !_isBusy,
-                  onChanged: (value) => setState(() => _options = value),
-                  onPickDirectory: _pickDownloadDirectory,
-                  showSpeedLimits: false,
-                  extraConnectionTiles: [
-                    _buildRpcPortTile(l10n),
-                    _buildRpcSecretTile(l10n),
-                  ],
-                  extraNetworkTiles: [_buildUpnpTile(l10n)],
-                  extraFileTiles: [
-                    _buildPathTile(
-                      l10n.sessionFilePath,
-                      _sessionPathController,
-                      helperText: l10n.sessionFilePathTip,
-                      onChanged: (value) => setState(() {
-                        _sessionPath = value.trim();
-                      }),
-                    ),
-                    _buildPathTile(
-                      l10n.logFilePath,
-                      _logPathController,
-                      helperText: l10n.logFilePathTip,
-                      onChanged: (value) => setState(() {
-                        _logPath = value.trim();
-                      }),
-                    ),
-                  ],
-                  extraMaintenanceTiles: [
-                    ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      leading: Icon(
-                        Icons.restart_alt,
-                        color: Theme.of(context).colorScheme.error,
+        body: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+              child: _buildApplyHintCard(settings),
+            ),
+            Expanded(
+              child: Align(
+                alignment: Alignment.topCenter,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 760),
+                  child: EngineOptionsEditor(
+                    options: _options,
+                    enabled: !_isBusy,
+                    onChanged: (value) => setState(() => _options = value),
+                    onPickDirectory: _pickDownloadDirectory,
+                    showSpeedLimits: false,
+                    extraConnectionTiles: [
+                      _buildRpcPortTile(l10n),
+                      _buildRpcSecretTile(l10n),
+                    ],
+                    extraNetworkTiles: [_buildUpnpTile(l10n)],
+                    extraFileTiles: [
+                      _buildPathTile(
+                        l10n.sessionFilePath,
+                        _sessionPathController,
+                        helperText: l10n.sessionFilePathTip,
+                        onChanged: (value) => setState(() {
+                          _sessionPath = value.trim();
+                        }),
                       ),
-                      title: Text(l10n.resetSessionRecord),
-                      subtitle: Text(l10n.resetSessionRecordTip),
-                      trailing: OutlinedButton(
-                        onPressed: _isBusy ? null : _resetSessionRecord,
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: Theme.of(context).colorScheme.error,
+                      _buildPathTile(
+                        l10n.logFilePath,
+                        _logPathController,
+                        helperText: l10n.logFilePathTip,
+                        onChanged: (value) => setState(() {
+                          _logPath = value.trim();
+                        }),
+                      ),
+                    ],
+                    extraMaintenanceTiles: [
+                      ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        leading: Icon(
+                          Icons.restart_alt,
+                          color: Theme.of(context).colorScheme.error,
                         ),
-                        child: Text(l10n.reset),
+                        title: Text(l10n.resetSessionRecord),
+                        subtitle: Text(l10n.resetSessionRecordTip),
+                        trailing: OutlinedButton(
+                          onPressed: _isBusy ? null : _resetSessionRecord,
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: Theme.of(
+                              context,
+                            ).colorScheme.error,
+                          ),
+                          child: Text(l10n.reset),
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -475,10 +482,16 @@ class _BuiltinInstanceSettingsPageState
 
     try {
       await _persistDraft(settings);
+      if (!mounted) {
+        return true;
+      }
       _syncDraftFromSettings(settings);
       await _refreshBuiltinInstanceSnapshot();
       if (applyMode != BuiltinInstanceApplyMode.none) {
         BuiltinInstanceService().markPendingApply(applyMode);
+      }
+      if (!mounted) {
+        return true;
       }
       setState(() {
         _isSaving = false;
@@ -491,6 +504,9 @@ class _BuiltinInstanceSettingsPageState
         error: e,
         stackTrace: stackTrace,
       );
+      if (!mounted) {
+        return false;
+      }
       setState(() {
         _isSaving = false;
       });
@@ -527,6 +543,9 @@ class _BuiltinInstanceSettingsPageState
           error: e,
           stackTrace: stackTrace,
         );
+        if (!mounted) {
+          return false;
+        }
         setState(() {
           _isSaving = false;
         });
@@ -568,6 +587,9 @@ class _BuiltinInstanceSettingsPageState
     final l10n = AppLocalizations.of(context)!;
 
     if (applyMode == BuiltinInstanceApplyMode.none) {
+      if (!mounted) {
+        return;
+      }
       setState(() {
         _isSaving = false;
       });
@@ -691,6 +713,9 @@ class _BuiltinInstanceSettingsPageState
   }
 
   void _syncDraftFromSettings(Settings settings) {
+    if (!mounted) {
+      return;
+    }
     setState(() {
       _loadDraft(settings);
     });
@@ -880,10 +905,12 @@ class _BuiltinInstanceSettingsPageState
             child: Text(l10n.save),
           ),
           TextButton(
-            onPressed: () {
-              Navigator.pop(dialogContext);
-              Navigator.pop(this.context);
-            },
+            onPressed: _isBusy
+                ? null
+                : () {
+                    Navigator.pop(dialogContext);
+                    Navigator.pop(this.context);
+                  },
             child: Text(l10n.discard),
           ),
           TextButton(

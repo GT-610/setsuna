@@ -301,6 +301,15 @@ class BuiltinInstanceService with Loggable {
       }
 
       if (await _adoptPersistedProcess()) {
+        if (generation != _startupGeneration) {
+          final adoptedPid = _managedPid;
+          _managedPid = null;
+          _isConnected = false;
+          if (adoptedPid != null) {
+            Process.killPid(adoptedPid);
+          }
+          return false;
+        }
         i('Adopted existing built-in Aria2 process, PID: $_managedPid');
         return true;
       }
@@ -311,6 +320,10 @@ class BuiltinInstanceService with Loggable {
             executablePath: _aria2cPath!,
           );
       if (legacyPid != null) {
+        if (generation != _startupGeneration) {
+          Process.killPid(legacyPid);
+          return false;
+        }
         _managedPid = legacyPid;
         await _persistManagedPid(legacyPid);
         await ProcessLifecycleService.instance.attachToAppLifecycle(legacyPid);

@@ -67,7 +67,7 @@ Setsuna 现在的实际形态是「AriaNg 的任务管理台 + Motrix 的外壳 
 - 图标导航栏只显示当前项的标签，其余只有图标（[app.dart:1012](https://github.com/GT-610/setsuna/blob/1347a5f/lib/app.dart#L1012-L1048)）。
 - 筛选栏是 190px 的树形列表，包含「全部任务 / 按状态 3 项 / 按类型 2 项 / 按实例 N 项」（[filter_selector.dart:33](https://github.com/GT-610/setsuna/blob/1347a5f/lib/pages/download_page/components/filter_selector.dart#L33-L114)）。
 
-更根本的问题是分类模型。`CategoryType {all, byStatus, byType, byInstance}` 与 `FilterOption` 把三个正交维度塞进同一个单选状态（[enums.dart:6](https://github.com/GT-610/setsuna/blob/1347a5f/lib/pages/download_page/enums.dart#L6-L10)）。切到「内建」会把筛选重置为「本地」（[download_page.dart:450](https://github.com/GT-610/setsuna/blob/1347a5f/lib/pages/download_page/download_page.dart#L450-L476)），状态条件随之丢失，所以用户无法表达「内建实例里正在下载的任务」。这不是少一个组合条件，是模型表达不了。
+更根本的问题是分类模型。`CategoryType {all, byStatus, byType, byInstance}` 与 `FilterOption` 把三个正交维度塞进同一个单选状态（[enums.dart:6](https://github.com/GT-610/setsuna/blob/1347a5f/lib/pages/download_page/enums.dart#L6-L10)）。切到「按实例」会把状态或类型条件重置为「全部」（[download_page.dart:450](https://github.com/GT-610/setsuna/blob/1347a5f/lib/pages/download_page/download_page.dart#L450-L476)），状态条件随之丢失，所以用户无法表达「内建实例里正在下载的任务」。这不是少一个组合条件，是模型表达不了。
 
 下载页的空态写的是「没有已连接的实例。连接一个实例后即可查看任务。」（[task_list_view.dart:56](https://github.com/GT-610/setsuna/blob/1347a5f/lib/pages/download_page/components/task_list_view.dart#L56-L66)）。对一个本地下载器，这句话等于把 AriaNg 的「先连 RPC」流程搬进了桌面应用：用户还没下载任何东西，先被要求理解实例。
 
@@ -91,9 +91,9 @@ Setsuna 现在的实际形态是「AriaNg 的任务管理台 + Motrix 的外壳 
 
 任务菜单里「停止」和「删除」最终走同一个函数：
 
-- 菜单「停止」→ `_handleStopTask` → `DownloadTaskService.stopTask`（[task_list_item.dart:57](https://github.com/GT-610/setsuna/blob/1347a5f/lib/pages/download_page/components/task_list_item.dart#L57-L59)）。
+- 菜单「停止」→ `_handleStopTask` → `DownloadTaskService.stopTask`（[task_list_item.dart:53](https://github.com/GT-610/setsuna/blob/1347a5f/lib/pages/download_page/components/task_list_item.dart#L53-L55)）。
 - 菜单「删除」→ `_handleDeleteTask` → 同样调用 `stopTask`（[task_list_item.dart:69](https://github.com/GT-610/setsuna/blob/1347a5f/lib/pages/download_page/components/task_list_item.dart#L69-L71)）。
-- `stopTask` 实际做的是 `removeTask` / `removeDownloadResult`，并在本地任务上先弹「仅移除任务 / 移除并删除文件」（[download_task_service.dart:265](https://github.com/GT-610/setsuna/blob/1347a5f/lib/pages/download_page/services/download_task_service.dart#L265-L303)）。
+- `stopTask` 实际做的是 `removeTask` / `removeDownloadResult`，并在本地任务上先弹「仅移除任务 / 移除并删除文件」（[download_task_service.dart:265](https://github.com/GT-610/setsuna/blob/1347a5f/lib/pages/download_page/services/download_task_service.dart#L265-L331)）。
 
 结果：用户点「停止」，任务记录消失，还可能删掉已下载文件。暂停、停止、移除、删除文件四个动作被压成两个菜单项。
 

@@ -1113,35 +1113,101 @@ class Settings extends ChangeNotifier with Loggable {
     try {
       await _saveAllSettings();
     } catch (_) {
-      _rpcListenPort = previous.rpcListenPort;
-      _rpcSecret = previous.rpcSecret;
-      _maxConcurrentDownloads = previous.maxConcurrentDownloads;
-      _maxConnectionPerServer = previous.maxConnectionPerServer;
-      _split = previous.split;
-      _continueDownloads = previous.continueDownloads;
-      _downloadDir = previous.downloadDir;
-      _maxOverallDownloadLimit = previous.maxOverallDownloadLimit;
-      _maxOverallUploadLimit = previous.maxOverallUploadLimit;
-      _btSaveMetadata = previous.btSaveMetadata;
-      _btForceEncryption = previous.btForceEncryption;
-      _btLoadSavedMetadata = previous.btLoadSavedMetadata;
-      _keepSeeding = previous.keepSeeding;
-      _seedRatio = previous.seedRatio;
-      _seedTime = previous.seedTime;
-      _btListenPort = previous.btListenPort;
-      _btTracker = previous.btTracker;
-      _btExcludeTracker = previous.btExcludeTracker;
-      _proxyEnabled = previous.proxyEnabled;
-      _allProxy = previous.allProxy;
-      _noProxy = previous.noProxy;
-      _dhtListenPort = previous.dhtListenPort;
-      _enableDht6 = previous.enableDht6;
-      _enableUpnp = previous.enableUpnp;
-      _sessionPath = previous.sessionPath;
-      _logPath = previous.logPath;
-      _autoFileRenaming = previous.autoFileRenaming;
-      _allowOverwrite = previous.allowOverwrite;
-      _userAgent = previous.userAgent;
+      // Restore a field only while it still holds the value written above, so
+      // a concurrent update (for example a recovered RPC port) survives the
+      // rollback instead of being reverted to a stale value.
+      T restore<T>(T current, T written, T previous) =>
+          current == written ? previous : current;
+      final writtenBtTracker = normalizeBtTracker(btTracker);
+      _rpcListenPort = restore(
+        _rpcListenPort,
+        rpcListenPort,
+        previous.rpcListenPort,
+      );
+      _rpcSecret = restore(_rpcSecret, rpcSecret, previous.rpcSecret);
+      _maxConcurrentDownloads = restore(
+        _maxConcurrentDownloads,
+        maxConcurrentDownloads,
+        previous.maxConcurrentDownloads,
+      );
+      _maxConnectionPerServer = restore(
+        _maxConnectionPerServer,
+        maxConnectionPerServer,
+        previous.maxConnectionPerServer,
+      );
+      _split = restore(_split, split, previous.split);
+      _continueDownloads = restore(
+        _continueDownloads,
+        continueDownloads,
+        previous.continueDownloads,
+      );
+      _downloadDir = restore(_downloadDir, downloadDir, previous.downloadDir);
+      _maxOverallDownloadLimit = restore(
+        _maxOverallDownloadLimit,
+        maxOverallDownloadLimit,
+        previous.maxOverallDownloadLimit,
+      );
+      _maxOverallUploadLimit = restore(
+        _maxOverallUploadLimit,
+        maxOverallUploadLimit,
+        previous.maxOverallUploadLimit,
+      );
+      _btSaveMetadata = restore(
+        _btSaveMetadata,
+        btSaveMetadata,
+        previous.btSaveMetadata,
+      );
+      _btForceEncryption = restore(
+        _btForceEncryption,
+        btForceEncryption,
+        previous.btForceEncryption,
+      );
+      _btLoadSavedMetadata = restore(
+        _btLoadSavedMetadata,
+        btLoadSavedMetadata,
+        previous.btLoadSavedMetadata,
+      );
+      _keepSeeding = restore(_keepSeeding, keepSeeding, previous.keepSeeding);
+      _seedRatio = restore(_seedRatio, seedRatio, previous.seedRatio);
+      _seedTime = restore(_seedTime, seedTime, previous.seedTime);
+      _btListenPort = restore(
+        _btListenPort,
+        btListenPort,
+        previous.btListenPort,
+      );
+      _btTracker = restore(_btTracker, writtenBtTracker, previous.btTracker);
+      _btExcludeTracker = restore(
+        _btExcludeTracker,
+        btExcludeTracker,
+        previous.btExcludeTracker,
+      );
+      _proxyEnabled = restore(
+        _proxyEnabled,
+        proxyEnabled,
+        previous.proxyEnabled,
+      );
+      _allProxy = restore(_allProxy, allProxy, previous.allProxy);
+      _noProxy = restore(_noProxy, noProxy, previous.noProxy);
+      _dhtListenPort = restore(
+        _dhtListenPort,
+        dhtListenPort,
+        previous.dhtListenPort,
+      );
+      _enableDht6 = restore(_enableDht6, enableDht6, previous.enableDht6);
+      _enableUpnp = restore(_enableUpnp, enableUpnp, previous.enableUpnp);
+      _sessionPath = restore(_sessionPath, sessionPath, previous.sessionPath);
+      _logPath = restore(_logPath, logPath, previous.logPath);
+      _autoFileRenaming = restore(
+        _autoFileRenaming,
+        autoFileRenaming,
+        previous.autoFileRenaming,
+      );
+      _allowOverwrite = restore(
+        _allowOverwrite,
+        allowOverwrite,
+        previous.allowOverwrite,
+      );
+      _userAgent = restore(_userAgent, userAgent, previous.userAgent);
       notifyListeners();
       rethrow;
     }
