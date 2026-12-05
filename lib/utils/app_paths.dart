@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
@@ -26,6 +27,47 @@ class AppPaths {
       Directory(p.join(supportDirectory.path, 'logs'));
   File get migrationMarker =>
       File(p.join(supportDirectory.path, '.migration-v1-complete'));
+
+  /// Debug-only aria2 core lookup.
+  ///
+  /// Release builds always use the bundled core. Debug builds first honor
+  /// `SETSUNA_CORE_DIR`, then a checked-out `.dev-core/core` produced by
+  /// `tool/prepare_dev_core.sh`, and finally an already-provisioned core in
+  /// the application support directory.
+  Directory? get devCoreDirectory {
+    if (!kDebugMode) {
+      return null;
+    }
+
+    final override = Platform.environment['SETSUNA_CORE_DIR']?.trim();
+    if (override != null && override.isNotEmpty) {
+      final directory = Directory(override);
+      if (directory.existsSync()) {
+        return directory;
+      }
+    }
+
+    final local = Directory(
+      p.join(Directory.current.path, '.dev-core', 'core'),
+    );
+    if (local.existsSync()) {
+      return local;
+    }
+
+    final provisioned = Directory(p.join(supportDirectory.path, 'core'));
+    if (_containsAria2Executable(provisioned)) {
+      return provisioned;
+    }
+
+    return null;
+  }
+
+  bool _containsAria2Executable(Directory directory) {
+    final executable = File(
+      p.join(directory.path, 'aria2c${Platform.isWindows ? '.exe' : ''}'),
+    );
+    return executable.existsSync();
+  }
 
   static AppPaths get instance {
     final value = _instance;

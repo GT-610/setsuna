@@ -7,13 +7,14 @@ import 'package:window_manager/window_manager.dart';
 import 'constants/app_branding.dart';
 import 'generated/l10n/l10n.dart';
 import 'models/aria2_instance.dart';
+import 'models/builtin_engine_availability.dart';
 import 'models/settings.dart';
+import 'pages/components/quick_speed_limit_dialog.dart';
 import 'pages/download_page/download_page.dart';
 import 'pages/download_page/enums.dart';
 import 'pages/download_page/models/download_task.dart';
 import 'pages/instance_page/instance_page.dart';
-import 'pages/components/quick_speed_limit_dialog.dart';
-import 'utils/app_motion.dart';
+import 'utils/builtin_engine_labels.dart';
 import 'utils/format_utils.dart';
 import 'utils/windows_font_theme.dart';
 import 'pages/settings_page/settings_page.dart';
@@ -25,18 +26,16 @@ import 'services/clipboard_monitor_service.dart';
 import 'services/instance_manager.dart';
 import 'services/protocol_integration_service.dart';
 import 'services/settings_service.dart';
-import 'services/auto_hide_window_service.dart';
 import 'services/startup_integration_service.dart';
 import 'services/system_tray_service.dart';
 import 'services/shutdown_service.dart';
-import 'services/tracker_sync_service.dart';
 import 'services/task_bulk_action_service.dart';
 import 'services/update_check_service.dart';
 import 'services/single_instance_service.dart';
 import 'theme/desktop_theme.dart';
 import 'utils/logging.dart';
+import 'widgets/animated_indexed_stack.dart';
 import 'widgets/sized_loading.dart';
-import 'widgets/virtual_window_frame.dart';
 
 class MyApp extends StatelessWidget {
   const MyApp({super.key, this.initialSettings});
@@ -66,16 +65,10 @@ class _ThemeProviderState extends State<_ThemeProvider> {
     final display = context
         .select<
           Settings,
-          ({
-            Locale? locale,
-            bool hideTitleBar,
-            Color primaryColor,
-            ThemeMode themeMode,
-          })
+          ({Locale? locale, Color primaryColor, ThemeMode themeMode})
         >(
           (s) => (
             locale: s.locale,
-            hideTitleBar: s.hideTitleBar,
             primaryColor: s.primaryColor,
             themeMode: s.themeMode,
           ),
@@ -86,11 +79,13 @@ class _ThemeProviderState extends State<_ThemeProvider> {
       locale: display.locale,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
-      builder: (context, child) => AppVirtualWindowFrame(
-        title: kAppName,
-        showCaption: display.hideTitleBar,
-        child: ClipRect(child: child ?? const SizedBox.shrink()),
-      ),
+      builder: (context, child) {
+        final surface = Theme.of(context).colorScheme.surface;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          unawaited(windowManager.setBackgroundColor(surface));
+        });
+        return ClipRect(child: child ?? const SizedBox.shrink());
+      },
       theme: buildDesktopTheme(
         seedColor: display.primaryColor,
         brightness: Brightness.light,
@@ -163,10 +158,8 @@ class _HomeWrapperState extends State<_HomeWrapper> with Loggable {
     );
     await instanceManager.initialize();
 
-    unawaited(_syncBuiltinTrackersIfNeeded(settings, instanceManager));
-    if (mounted) {
-      unawaited(UpdateCheckService().autoCheckIfNeeded(settings, context));
-    }
+    if (!mounted) return;
+    unawaited(UpdateCheckService().autoCheckIfNeeded(settings, context));
 
     setState(() {
       _isInitialized = true;
@@ -205,32 +198,6 @@ class _HomeWrapperState extends State<_HomeWrapper> with Loggable {
     }
   }
 
-  Future<void> _syncBuiltinTrackersIfNeeded(
-    Settings settings,
-    InstanceManager instanceManager,
-  ) async {
-    try {
-      if (!mounted) {
-        return;
-      }
-      final builtinInstance = instanceManager.getBuiltinInstance();
-      if (builtinInstance == null) {
-        return;
-      }
-      final downloadDataService = Provider.of<DownloadDataService>(
-        context,
-        listen: false,
-      );
-      await TrackerSyncService().syncBuiltinTrackersIfNeeded(
-        settings,
-        builtinInstance: builtinInstance,
-        rpcClient: downloadDataService.clientFor(builtinInstance),
-      );
-    } catch (e, stackTrace) {
-      w('Automatic tracker sync failed', error: e, stackTrace: stackTrace);
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     if (!_isInitialized) {
@@ -248,20 +215,14 @@ class MainWindow extends StatefulWidget {
 }
 
 class _MainWindowState extends State<MainWindow> with WindowListener, Loggable {
-  static const Duration _autoHideWindowDelay = Duration(milliseconds: 300);
-
   int _selectedIndex = 0;
   final GlobalKey<DownloadPageState> _downloadPageKey =
       GlobalKey<DownloadPageState>();
-  late final PageController _pageController;
   DownloadDataService? _downloadDataService;
   InstanceManager? _instanceManager;
   Settings? _settings;
-  Timer? _pendingAutoHideTimer;
-  bool _isWindowBlurred = false;
   bool _isQuitting = false;
   int _shellSettingsGeneration = 0;
-  bool _hasShownBuiltinFailureDialog = false;
   bool _hasResumedTasks = false;
   final DesktopProgressService _desktopProgressService =
       DesktopProgressService();
@@ -271,7 +232,6 @@ class _MainWindowState extends State<MainWindow> with WindowListener, Loggable {
   @override
   void initState() {
     super.initState();
-    _pageController = PageController(initialPage: _selectedIndex);
     windowManager.addListener(this);
     BuiltinInstanceService.portRecoveryNotice.addListener(
       _handlePortRecoveryNotice,
@@ -337,8 +297,6 @@ class _MainWindowState extends State<MainWindow> with WindowListener, Loggable {
     ClipboardMonitorService.instance.stop();
     unawaited(_desktopProgressService.clear());
     unawaited(_powerManagementService.dispose());
-    _pendingAutoHideTimer?.cancel();
-    _pageController.dispose();
     windowManager.removeListener(this);
     unawaited(_releaseSingleInstance());
     final systemTrayService = SystemTrayService();
@@ -421,21 +379,6 @@ class _MainWindowState extends State<MainWindow> with WindowListener, Loggable {
     unawaited(_applyShellSettings());
   }
 
-  void _showBuiltinConnectionFailedDialog(BuildContext ctx) {
-    final l10n = AppLocalizations.of(ctx)!;
-    showDialog(
-      context: ctx,
-      barrierDismissible: false,
-      builder: (ctx) => AlertDialog(
-        title: Text(l10n.builtinInstanceConnectFailed),
-        content: Text(l10n.builtinInstanceConnectFailedTip),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(l10n.ok)),
-        ],
-      ),
-    );
-  }
-
   Future<void> _resumePausedTasksOnLaunch(
     InstanceManager instanceManager,
     DownloadDataService downloadDataService,
@@ -500,18 +443,6 @@ class _MainWindowState extends State<MainWindow> with WindowListener, Loggable {
           );
         }
       }
-    }
-
-    // Show failure dialog once when builtin fails
-    if (_hasShownBuiltinFailureDialog) return;
-    final builtinInstance = instanceManager.getInstanceById('builtin');
-    if (builtinInstance != null &&
-        builtinInstance.status == ConnectionStatus.failed) {
-      _hasShownBuiltinFailureDialog = true;
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted) return;
-        _showBuiltinConnectionFailedDialog(context);
-      });
     }
   }
 
@@ -587,7 +518,6 @@ class _MainWindowState extends State<MainWindow> with WindowListener, Loggable {
     final generation = ++_shellSettingsGeneration;
     final settings = _settings ?? Provider.of<Settings>(context, listen: false);
     final trayService = SystemTrayService();
-    await WindowManagerService().setHideTitleBar(settings.hideTitleBar);
     if (!mounted || generation != _shellSettingsGeneration) {
       return;
     }
@@ -792,11 +722,6 @@ class _MainWindowState extends State<MainWindow> with WindowListener, Loggable {
 
     if (_selectedIndex != 0) {
       setState(() => _selectedIndex = 0);
-      await _pageController.animateToPage(
-        0,
-        duration: kPageTransitionDuration,
-        curve: kPageTransitionCurve,
-      );
     }
 
     if (!mounted) {
@@ -935,48 +860,24 @@ class _MainWindowState extends State<MainWindow> with WindowListener, Loggable {
   }
 
   @override
-  void onWindowBlur() async {
-    final settings = Provider.of<Settings>(context, listen: false);
-    if (!settings.autoHideWindow || settings.runMode == AppRunMode.hideTray) {
-      return;
-    }
-
-    _isWindowBlurred = true;
-    _pendingAutoHideTimer?.cancel();
-    _pendingAutoHideTimer = Timer(_autoHideWindowDelay, () async {
-      if (!_isWindowBlurred) {
-        return;
-      }
-
-      if (!mounted) {
-        return;
-      }
-
-      if (AutoHideWindowService().isSuppressed) {
-        return;
-      }
-
-      final isVisible = await windowManager.isVisible();
-      if (!_isWindowBlurred) {
-        return;
-      }
-
-      if (isVisible) {
-        await windowManager.hide();
-      }
-    });
+  void onWindowFocus() {
+    unawaited(_handleTrayStateChanged());
   }
 
   @override
-  void onWindowFocus() {
-    _isWindowBlurred = false;
-    _pendingAutoHideTimer?.cancel();
-    unawaited(_handleTrayStateChanged());
+  void onWindowMinimize() {
+    _downloadDataService?.setWindowVisible(false);
+  }
+
+  @override
+  void onWindowRestore() {
+    _downloadDataService?.setWindowVisible(true);
   }
 
   @override
   void onWindowEvent(String eventName) {
     if (eventName == 'hide' || eventName == 'show') {
+      _downloadDataService?.setWindowVisible(eventName == 'show');
       unawaited(_handleTrayStateChanged());
     }
   }
@@ -986,17 +887,15 @@ class _MainWindowState extends State<MainWindow> with WindowListener, Loggable {
     if (index < 0 || index >= 3) return;
 
     setState(() => _selectedIndex = index);
-    _pageController.animateToPage(
-      index,
-      duration: kPageTransitionDuration,
-      curve: kPageTransitionCurve,
-    );
   }
 
   @override
   Widget build(BuildContext context) {
     final pages = [
-      DownloadPage(key: _downloadPageKey),
+      DownloadPage(
+        key: _downloadPageKey,
+        onOpenInstancePage: () => _onDestinationSelected(1),
+      ),
       const InstancePage(),
       const SettingsPage(),
     ];
@@ -1004,131 +903,157 @@ class _MainWindowState extends State<MainWindow> with WindowListener, Loggable {
     final colorScheme = Theme.of(context).colorScheme;
 
     return Scaffold(
-      body: Column(
+      body: Row(
         children: [
-          Expanded(
-            child: Row(
-              children: [
-                NavigationRail(
-                  selectedIndex: _selectedIndex,
-                  onDestinationSelected: _onDestinationSelected,
-                  labelType: NavigationRailLabelType.selected,
-                  backgroundColor: colorScheme.surfaceContainer,
-                  indicatorColor: colorScheme.surfaceContainerHighest,
-                  leading: Container(
-                    padding: const EdgeInsets.only(top: 16, bottom: 8),
-                    alignment: Alignment.center,
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(12),
-                      child: Image.asset(
-                        kAppLogoAssetPath,
-                        width: 48,
-                        height: 48,
-                        fit: BoxFit.cover,
-                      ),
-                    ),
-                  ),
-                  destinations: [
-                    NavigationRailDestination(
-                      icon: const Icon(Icons.download_outlined),
-                      selectedIcon: const Icon(Icons.download),
-                      label: Text(l10n.download),
-                    ),
-                    NavigationRailDestination(
-                      icon: const Icon(Icons.settings_remote_outlined),
-                      selectedIcon: const Icon(Icons.settings_remote),
-                      label: Text(l10n.instance),
-                    ),
-                    NavigationRailDestination(
-                      icon: const Icon(Icons.settings_outlined),
-                      selectedIcon: const Icon(Icons.settings),
-                      label: Text(l10n.settings),
-                    ),
-                  ],
+          NavigationRail(
+            selectedIndex: _selectedIndex,
+            onDestinationSelected: _onDestinationSelected,
+            labelType: NavigationRailLabelType.selected,
+            backgroundColor: colorScheme.surfaceContainerLowest,
+            indicatorColor: colorScheme.secondaryContainer,
+            leading: Container(
+              padding: const EdgeInsets.only(top: 16, bottom: 8),
+              alignment: Alignment.center,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: Image.asset(
+                  kAppLogoAssetPath,
+                  width: 40,
+                  height: 40,
+                  fit: BoxFit.cover,
                 ),
-                Expanded(
-                  child: PageView.builder(
-                    controller: _pageController,
-                    itemCount: pages.length,
-                    physics: const NeverScrollableScrollPhysics(),
-                    scrollDirection: Axis.vertical,
-                    itemBuilder: (_, index) => pages[index],
-                    onPageChanged: (value) {
-                      FocusScope.of(context).unfocus();
-                    },
-                  ),
-                ),
-              ],
+              ),
             ),
+            destinations: [
+              NavigationRailDestination(
+                icon: const Icon(Icons.download_outlined),
+                selectedIcon: const Icon(Icons.download),
+                label: Text(l10n.download),
+              ),
+              NavigationRailDestination(
+                icon: const Icon(Icons.dns_outlined),
+                selectedIcon: const Icon(Icons.dns),
+                label: Text(l10n.instance),
+              ),
+              NavigationRailDestination(
+                icon: const Icon(Icons.settings_outlined),
+                selectedIcon: const Icon(Icons.settings),
+                label: Text(l10n.settings),
+              ),
+            ],
           ),
-          const _StatusBar(),
+          const VerticalDivider(width: 1),
+          Expanded(
+            child: AnimatedIndexedStack(index: _selectedIndex, children: pages),
+          ),
         ],
+      ),
+      bottomNavigationBar: _StatusBar(
+        onOpenInstancePage: () => _onDestinationSelected(1),
       ),
     );
   }
 }
 
 class _StatusBar extends StatelessWidget {
-  const _StatusBar();
+  const _StatusBar({required this.onOpenInstancePage});
+
+  final VoidCallback onOpenInstancePage;
 
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
 
-    return Container(
-      constraints: const BoxConstraints(minHeight: 34),
-      padding: const EdgeInsets.symmetric(horizontal: 12),
-      decoration: BoxDecoration(
-        color: colorScheme.surfaceContainerLowest,
-        border: Border(top: BorderSide(color: colorScheme.outlineVariant)),
-      ),
-      child: const _StatusBarContent(),
+    return BottomAppBar(
+      height: 36,
+      elevation: 0,
+      color: colorScheme.surfaceContainerLowest,
+      padding: EdgeInsets.zero,
+      child: _StatusBarContent(onOpenInstancePage: onOpenInstancePage),
     );
   }
 }
 
 class _StatusBarContent extends StatelessWidget {
-  const _StatusBarContent();
+  const _StatusBarContent({required this.onOpenInstancePage});
+
+  final VoidCallback onOpenInstancePage;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
     final summary = context.select<DownloadDataService, TaskSummary>(
       (service) => service.taskSummary,
     );
     final uploadSpeed = context.select<DownloadDataService, int>(
       (service) => service.totalUploadSpeed,
     );
+    final taskCount = context.select<DownloadDataService, int>(
+      (service) => service.tasks.length,
+    );
     final connectedCount = context.select<InstanceManager, int>(
       (manager) => manager.getConnectedInstances().length,
     );
+    final availability = context
+        .select<InstanceManager, BuiltinEngineAvailability>(
+          (manager) => manager.builtinEngineAvailability,
+        );
+    final localLabel = availability.label(l10n);
+    final connectionIcon = switch (availability) {
+      BuiltinEngineAvailability.unavailable => Icons.cloud_off_outlined,
+      BuiltinEngineAvailability.starting => Icons.sync,
+      BuiltinEngineAvailability.running => Icons.cloud_done_outlined,
+      BuiltinEngineAvailability.failed => Icons.error_outline,
+    };
 
     return Row(
       children: [
-        _StatusBarItem(
-          icon: connectedCount == 0
-              ? Icons.cloud_off_outlined
-              : Icons.cloud_done_outlined,
-          label: connectedCount == 0
-              ? l10n.notConnected
-              : '${l10n.connected}: $connectedCount',
+        const SizedBox(width: 4),
+        TextButton.icon(
+          onPressed: onOpenInstancePage,
+          icon: Icon(connectionIcon, size: 15),
+          label: Text(
+            connectedCount == 0
+                ? localLabel
+                : '$localLabel · ${l10n.connected}: $connectedCount',
+          ),
+          style: TextButton.styleFrom(
+            visualDensity: VisualDensity.compact,
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            minimumSize: const Size(0, 34),
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            foregroundColor: switch (availability) {
+              BuiltinEngineAvailability.failed => colorScheme.error,
+              BuiltinEngineAvailability.unavailable =>
+                colorScheme.onSurfaceVariant,
+              _ => colorScheme.primary,
+            },
+            textStyle: theme.textTheme.labelMedium,
+          ),
         ),
-        const _StatusBarDivider(),
+        const SizedBox(width: 8),
         Tooltip(
           message: l10n.speedCapsuleTooltip,
           child: InkWell(
-            borderRadius: BorderRadius.circular(4),
+            borderRadius: BorderRadius.circular(6),
             onTap: () => showQuickSpeedLimitDialog(context),
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(Icons.speed, size: 15),
+                  Icon(
+                    Icons.speed,
+                    size: 15,
+                    color: colorScheme.onSurfaceVariant,
+                  ),
                   const SizedBox(width: 6),
                   Text(
                     '${l10n.downloadShort} ${formatSpeed(summary.speed)}  '
                     '${l10n.uploadShort} ${formatSpeed(uploadSpeed)}',
+                    style: theme.textTheme.labelMedium,
                   ),
                 ],
               ),
@@ -1136,53 +1061,14 @@ class _StatusBarContent extends StatelessWidget {
           ),
         ),
         const Spacer(),
-        _StatusBarItem(
-          icon: Icons.downloading_outlined,
-          label: l10n.activeTasks(summary.active.toString()),
+        Text(
+          l10n.taskCount('$taskCount'),
+          style: theme.textTheme.labelMedium?.copyWith(
+            color: colorScheme.onSurfaceVariant,
+          ),
         ),
-        const _StatusBarDivider(),
-        _StatusBarItem(
-          icon: Icons.schedule_outlined,
-          label: l10n.waitingTasks(summary.waiting.toString()),
-        ),
+        const SizedBox(width: 12),
       ],
-    );
-  }
-}
-
-class _StatusBarItem extends StatelessWidget {
-  const _StatusBarItem({required this.icon, required this.label});
-
-  final IconData icon;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(
-          icon,
-          size: 15,
-          color: Theme.of(context).colorScheme.onSurfaceVariant,
-        ),
-        const SizedBox(width: 6),
-        Text(label, style: Theme.of(context).textTheme.labelMedium),
-      ],
-    );
-  }
-}
-
-class _StatusBarDivider extends StatelessWidget {
-  const _StatusBarDivider();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 1,
-      height: 16,
-      margin: const EdgeInsets.symmetric(horizontal: 10),
-      color: Theme.of(context).colorScheme.outlineVariant,
     );
   }
 }

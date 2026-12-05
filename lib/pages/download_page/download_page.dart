@@ -4,34 +4,35 @@ import 'dart:io';
 import 'package:desktop_drop/desktop_drop.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:path/path.dart' as p;
 import 'package:provider/provider.dart';
 
 import '../../generated/l10n/l10n.dart';
 import '../../models/settings.dart';
 import '../../services/aria2_rpc_client.dart';
 import '../../services/download_data_service.dart';
+import '../../models/builtin_engine_availability.dart';
 import '../../services/instance_manager.dart';
 import '../../services/protocol_integration_service.dart';
-import '../../utils/file_category.dart' show categorySubdirForUris;
 import '../../utils/logging.dart';
 import 'components/add_task_dialog.dart';
-import 'components/filter_selector.dart';
 import 'components/magnet_file_select_flow.dart';
 import 'components/task_action_dialogs.dart';
 import 'components/task_details_dialog.dart';
 import 'components/task_list_view.dart';
-import 'components/task_toolbar.dart';
 import 'enums.dart';
 import 'models/download_task.dart';
 import 'services/download_task_service.dart';
 
 class DownloadPage extends StatefulWidget {
-  const DownloadPage({super.key});
+  const DownloadPage({super.key, this.onOpenInstancePage});
+
+  final VoidCallback? onOpenInstancePage;
 
   @override
   State<DownloadPage> createState() => DownloadPageState();
 }
+
+const String _allInstancesSentinel = '__all_instances__';
 
 class DownloadPageState extends State<DownloadPage>
     with AutomaticKeepAliveClientMixin, Loggable {
@@ -39,10 +40,9 @@ class DownloadPageState extends State<DownloadPage>
     milliseconds: 600,
   );
 
-  FilterOption _selectedFilter = FilterOption.all;
-  CategoryType _currentCategoryType = CategoryType.all;
-  TaskSortOption _sortOption = TaskSortOption.name;
-  bool _sortDescending = false;
+  TaskViewFilter _viewFilter = TaskViewFilter.all;
+  TaskSortOption _sortOption = TaskSortOption.startTime;
+  bool _sortDescending = true;
   Map<String, String> _instanceNames = {};
 
   InstanceManager? instanceManager;
@@ -59,8 +59,7 @@ class DownloadPageState extends State<DownloadPage>
 
   List<DownloadTask>? _cachedFilteredTasks;
   int? _cachedTasksVersion;
-  FilterOption? _cachedFilter;
-  CategoryType? _cachedCategory;
+  TaskViewFilter? _cachedViewFilter;
   String? _cachedSelectedInstanceId;
   String? _cachedSearchQuery;
   TaskSortOption? _cachedSortOption;
@@ -327,8 +326,7 @@ class DownloadPageState extends State<DownloadPage>
     final tasksVersion = downloadDataService!.tasksVersion;
     if (_cachedFilteredTasks != null &&
         _cachedTasksVersion == tasksVersion &&
-        _cachedFilter == _selectedFilter &&
-        _cachedCategory == _currentCategoryType &&
+        _cachedViewFilter == _viewFilter &&
         _cachedSelectedInstanceId == _selectedInstanceId &&
         _cachedSearchQuery == _searchQuery &&
         _cachedSortOption == _sortOption &&
@@ -338,36 +336,24 @@ class DownloadPageState extends State<DownloadPage>
     }
 
     final tasks = List<DownloadTask>.from(tasksRef);
+    final query = _searchQuery.isEmpty ? null : _searchQuery.toLowerCase();
+    final lowerInstanceNames = query == null
+        ? null
+        : {
+            for (final entry in _instanceNames.entries)
+              entry.key: entry.value.toLowerCase(),
+          };
 
-    bool matchesCategory(DownloadTask task) {
-      if (_currentCategoryType == CategoryType.byInstance &&
-          _selectedInstanceId != null) {
-        return task.instanceId == _selectedInstanceId;
+    bool matchesView(DownloadTask task) {
+      switch (_viewFilter) {
+        case TaskViewFilter.all:
+          return true;
+        case TaskViewFilter.active:
+          return task.status != DownloadStatus.stopped;
+        case TaskViewFilter.completed:
+          return task.status == DownloadStatus.stopped &&
+              task.taskStatus == 'complete';
       }
-      if (_currentCategoryType == CategoryType.byStatus ||
-          _currentCategoryType == CategoryType.byType) {
-        return switch (_selectedFilter) {
-          FilterOption.all || FilterOption.instance => true,
-          FilterOption.active => DownloadTaskService.matchesActiveFilter(task),
-          FilterOption.waiting => DownloadTaskService.matchesWaitingFilter(
-            task,
-          ),
-          FilterOption.stopped => task.status == DownloadStatus.stopped,
-          FilterOption.local => task.isLocal,
-          FilterOption.remote => !task.isLocal,
-        };
-      }
-      return true;
-    }
-
-    String? query;
-    Map<String, String>? lowerInstanceNames;
-    if (_searchQuery.isNotEmpty) {
-      query = _searchQuery.toLowerCase();
-      lowerInstanceNames = {
-        for (final entry in _instanceNames.entries)
-          entry.key: entry.value.toLowerCase(),
-      };
     }
 
     bool matchesSearch(DownloadTask task) {
@@ -380,7 +366,13 @@ class DownloadPageState extends State<DownloadPage>
           instanceName.contains(query);
     }
 
-    tasks.retainWhere((task) => matchesCategory(task) && matchesSearch(task));
+    tasks.retainWhere(
+      (task) =>
+          matchesView(task) &&
+          (_selectedInstanceId == null ||
+              task.instanceId == _selectedInstanceId) &&
+          matchesSearch(task),
+    );
 
     if (_sortOption == TaskSortOption.name ||
         _sortOption == TaskSortOption.instance) {
@@ -408,6 +400,11 @@ class DownloadPageState extends State<DownloadPage>
           TaskSortOption.speed => left.downloadSpeedBytes.compareTo(
             right.downloadSpeedBytes,
           ),
+          TaskSortOption.startTime =>
+            (left.startTime ?? DateTime.fromMillisecondsSinceEpoch(0))
+                .compareTo(
+                  right.startTime ?? DateTime.fromMillisecondsSinceEpoch(0),
+                ),
           _ => 0,
         };
         if (result != 0) return _sortDescending ? -result : result;
@@ -418,14 +415,44 @@ class DownloadPageState extends State<DownloadPage>
 
     _cachedTasksVersion = tasksVersion;
     _cachedFilteredTasks = tasks;
-    _cachedFilter = _selectedFilter;
-    _cachedCategory = _currentCategoryType;
+    _cachedViewFilter = _viewFilter;
     _cachedSelectedInstanceId = _selectedInstanceId;
     _cachedSearchQuery = _searchQuery;
     _cachedSortOption = _sortOption;
     _cachedSortDescending = _sortDescending;
     _cachedInstanceNames = _instanceNames;
     return tasks;
+  }
+
+  ({int all, int active, int completed}) _viewCounts() {
+    final tasks = downloadDataService?.tasks ?? const <DownloadTask>[];
+    final query = _searchQuery.isEmpty ? null : _searchQuery.toLowerCase();
+    var all = 0;
+    var active = 0;
+    var completed = 0;
+    for (final task in tasks) {
+      if (_selectedInstanceId != null &&
+          task.instanceId != _selectedInstanceId) {
+        continue;
+      }
+      if (query != null) {
+        final instanceName = (_instanceNames[task.instanceId] ?? '')
+            .toLowerCase();
+        final dir = (task.dir ?? '').toLowerCase();
+        if (!task.name.toLowerCase().contains(query) &&
+            !dir.contains(query) &&
+            !instanceName.contains(query)) {
+          continue;
+        }
+      }
+      all++;
+      if (task.status != DownloadStatus.stopped) {
+        active++;
+      } else if (task.taskStatus == 'complete') {
+        completed++;
+      }
+    }
+    return (all: all, active: active, completed: completed);
   }
 
   void _handleSearchChanged(String value) {
@@ -447,47 +474,9 @@ class DownloadPageState extends State<DownloadPage>
     });
   }
 
-  void _handleCategoryChanged(CategoryType newCategory) {
+  void _handleViewFilterChanged(TaskViewFilter filter) {
     setState(() {
-      _currentCategoryType = newCategory;
-      switch (newCategory) {
-        case CategoryType.byStatus:
-          if (!_isStatusFilter(_selectedFilter)) {
-            _selectedFilter = FilterOption.active;
-          }
-          break;
-        case CategoryType.byType:
-          if (!_isTypeFilter(_selectedFilter)) {
-            _selectedFilter = FilterOption.local;
-          }
-          break;
-        case CategoryType.byInstance:
-          _selectedFilter = FilterOption.all;
-          break;
-        case CategoryType.all:
-          _selectedFilter = FilterOption.all;
-          break;
-      }
-      if (newCategory != CategoryType.byInstance) {
-        _selectedInstanceId = null;
-      }
-      _pruneSelectionToVisible();
-    });
-  }
-
-  bool _isStatusFilter(FilterOption option) {
-    return option == FilterOption.active ||
-        option == FilterOption.waiting ||
-        option == FilterOption.stopped;
-  }
-
-  bool _isTypeFilter(FilterOption option) {
-    return option == FilterOption.local || option == FilterOption.remote;
-  }
-
-  void _handleFilterChanged(FilterOption newFilter) {
-    setState(() {
-      _selectedFilter = newFilter;
+      _viewFilter = filter;
       _pruneSelectionToVisible();
     });
   }
@@ -525,8 +514,7 @@ class DownloadPageState extends State<DownloadPage>
 
   void _focusDownloadingView() {
     setState(() {
-      _currentCategoryType = CategoryType.byStatus;
-      _selectedFilter = FilterOption.active;
+      _viewFilter = TaskViewFilter.active;
       _selectedInstanceId = null;
       _searchQuery = '';
       _searchController.clear();
@@ -599,17 +587,24 @@ class DownloadPageState extends State<DownloadPage>
     final selectedTasks = _selectedTasksFrom(filteredTasks);
     final hasActiveViewFilters =
         _searchQuery.isNotEmpty ||
-        _currentCategoryType != CategoryType.all ||
-        _selectedFilter != FilterOption.all ||
+        _viewFilter != TaskViewFilter.all ||
         _selectedInstanceId != null;
-    final visibleCounts = _countAllActionableTasks(filteredTasks);
     final selectedCounts = _countAllActionableTasks(selectedTasks);
-    final pauseableVisibleCount = visibleCounts[TaskActionType.pause]!;
-    final resumableVisibleCount = visibleCounts[TaskActionType.resume]!;
-    final deletableVisibleCount = visibleCounts[TaskActionType.delete]!;
     final pauseableSelectedCount = selectedCounts[TaskActionType.pause]!;
     final resumableSelectedCount = selectedCounts[TaskActionType.resume]!;
     final deletableSelectedCount = selectedCounts[TaskActionType.delete]!;
+    final counts = _viewCounts();
+    final instanceIds = _getAvailableInstanceIds();
+    final appBar = _isSelectionMode
+        ? _buildSelectionAppBar(
+            context,
+            l10n,
+            selectedTasks,
+            pauseableSelectedCount,
+            resumableSelectedCount,
+            deletableSelectedCount,
+          )
+        : _buildAppBar(context, l10n, counts, instanceIds);
 
     return CallbackShortcuts(
       bindings: <ShortcutActivator, VoidCallback>{
@@ -663,80 +658,20 @@ class DownloadPageState extends State<DownloadPage>
           child: Stack(
             children: [
               Scaffold(
-                body: Column(
-                  children: [
-                    TaskToolbar(
-                      onAddTask: () => _showAddTaskDialog(context),
-                      onPauseAll: pauseableVisibleCount > 0
-                          ? () =>
-                                _showPauseDialog(context, tasks: filteredTasks)
-                          : null,
-                      onResumeAll: resumableVisibleCount > 0
-                          ? () =>
-                                _showResumeDialog(context, tasks: filteredTasks)
-                          : null,
-                      onDeleteAll: deletableVisibleCount > 0
-                          ? () =>
-                                _showDeleteDialog(context, tasks: filteredTasks)
-                          : null,
-                      searchController: _searchController,
-                      searchFocusNode: _searchFocusNode,
-                      onSearchChanged: _handleSearchChanged,
-                      sortOption: _sortOption,
-                      sortDescending: _sortDescending,
-                      onSortChanged: _handleSortChanged,
-                      onSortDirectionChanged: _handleSortDirectionChanged,
-                    ),
-                    if (_isSelectionMode)
-                      _SelectionToolbar(
-                        selectedCount: selectedTasks.length,
-                        visibleCount: filteredTasks.length,
-                        pauseableSelectedCount: pauseableSelectedCount,
-                        resumableSelectedCount: resumableSelectedCount,
-                        deletableSelectedCount: deletableSelectedCount,
-                        l10n: l10n,
-                        onClearSelection: _clearSelection,
-                        onSelectAll: () =>
-                            _selectAllVisibleTasks(filteredTasks),
-                        onPauseSelected: () =>
-                            _showPauseDialog(context, tasks: selectedTasks),
-                        onResumeSelected: () =>
-                            _showResumeDialog(context, tasks: selectedTasks),
-                        onDeleteSelected: () =>
-                            _showDeleteDialog(context, tasks: selectedTasks),
-                      ),
-                    Expanded(
-                      child: Row(
-                        children: [
-                          FilterSelector(
-                            currentCategoryType: _currentCategoryType,
-                            selectedFilter: _selectedFilter,
-                            selectedInstanceId: _selectedInstanceId,
-                            instanceNames: _instanceNames,
-                            instanceIds: _getAvailableInstanceIds(),
-                            onCategoryChanged: _handleCategoryChanged,
-                            onFilterChanged: _handleFilterChanged,
-                            onInstanceSelected: _handleInstanceSelected,
-                          ),
-                          const VerticalDivider(width: 1),
-                          Expanded(
-                            child: TaskListView(
-                              tasks: filteredTasks,
-                              instanceNames: _instanceNames,
-                              hasActiveViewFilters: hasActiveViewFilters,
-                              showProgressBar: showProgressBar,
-                              onTaskTap: (task) =>
-                                  _showTaskDetails(context, task),
-                              onTaskLongPress: _startTaskSelection,
-                              onTaskSelectionToggle: _toggleTaskSelection,
-                              selectedTaskKeys: _selectedTaskKeys,
-                              onTaskUpdated: _refreshTasks,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
+                appBar: appBar,
+                body: TaskListView(
+                  tasks: filteredTasks,
+                  instanceNames: _instanceNames,
+                  hasActiveViewFilters: hasActiveViewFilters,
+                  showProgressBar: showProgressBar,
+                  selectionMode: _isSelectionMode,
+                  onTaskTap: (task) => _showTaskDetails(context, task),
+                  onTaskLongPress: _startTaskSelection,
+                  onTaskSelectionToggle: _toggleTaskSelection,
+                  selectedTaskKeys: _selectedTaskKeys,
+                  onTaskUpdated: _refreshTasks,
+                  onAddTask: () => _showAddTaskDialog(context),
+                  onOpenInstancePage: widget.onOpenInstancePage,
                 ),
               ),
               if (_isDropTargetHighlighted)
@@ -782,6 +717,220 @@ class DownloadPageState extends State<DownloadPage>
         ),
       ),
     );
+  }
+
+  PreferredSizeWidget _buildAppBar(
+    BuildContext context,
+    AppLocalizations l10n,
+    ({int all, int active, int completed}) counts,
+    List<String> instanceIds,
+  ) {
+    final theme = Theme.of(context);
+    final selectedInstanceName = _selectedInstanceId == null
+        ? l10n.allInstances
+        : _instanceNames[_selectedInstanceId] ?? _selectedInstanceId!;
+
+    return AppBar(
+      title: Text(l10n.download),
+      actions: [
+        SizedBox(
+          width: 300,
+          child: SearchBar(
+            controller: _searchController,
+            focusNode: _searchFocusNode,
+            hintText: l10n.searchTasksHint,
+            leading: const Icon(Icons.search, size: 19),
+            trailing: _searchController.text.isEmpty
+                ? null
+                : [
+                    IconButton(
+                      tooltip: l10n.clear,
+                      onPressed: () {
+                        _searchController.clear();
+                        _handleSearchChanged('');
+                        _searchFocusNode.requestFocus();
+                      },
+                      icon: const Icon(Icons.close, size: 17),
+                    ),
+                  ],
+            elevation: const WidgetStatePropertyAll(0),
+            shape: const WidgetStatePropertyAll(
+              RoundedRectangleBorder(
+                borderRadius: BorderRadius.all(Radius.circular(8)),
+              ),
+            ),
+            constraints: const BoxConstraints(minHeight: 40, maxHeight: 40),
+            padding: const WidgetStatePropertyAll(
+              EdgeInsets.symmetric(horizontal: 12),
+            ),
+            onChanged: _handleSearchChanged,
+          ),
+        ),
+        const SizedBox(width: 8),
+        PopupMenuButton<TaskSortOption>(
+          tooltip: '${l10n.sortTasks}: ${_sortLabel(l10n, _sortOption)}',
+          icon: const Icon(Icons.sort),
+          onSelected: _handleSortChanged,
+          itemBuilder: (context) => TaskSortOption.values
+              .map(
+                (option) => PopupMenuItem<TaskSortOption>(
+                  value: option,
+                  child: Row(
+                    children: [
+                      Icon(
+                        option == _sortOption ? Icons.check : null,
+                        size: 18,
+                      ),
+                      const SizedBox(width: 8),
+                      Text(_sortLabel(l10n, option)),
+                    ],
+                  ),
+                ),
+              )
+              .toList(growable: false),
+        ),
+        IconButton(
+          tooltip: _sortDescending ? l10n.descending : l10n.ascending,
+          onPressed: () => _handleSortDirectionChanged(!_sortDescending),
+          icon: Icon(
+            _sortDescending
+                ? Icons.arrow_downward_rounded
+                : Icons.arrow_upward_rounded,
+          ),
+        ),
+        const SizedBox(width: 4),
+        FilledButton.icon(
+          onPressed: () => _showAddTaskDialog(context),
+          icon: const Icon(Icons.add, size: 18),
+          label: Text(l10n.addTask),
+        ),
+        const SizedBox(width: 8),
+      ],
+      bottom: PreferredSize(
+        preferredSize: const Size.fromHeight(52),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+          child: Row(
+            children: [
+              SegmentedButton<TaskViewFilter>(
+                showSelectedIcon: false,
+                segments: [
+                  ButtonSegment(
+                    value: TaskViewFilter.all,
+                    label: Text('${l10n.filterAll} ${counts.all}'),
+                  ),
+                  ButtonSegment(
+                    value: TaskViewFilter.active,
+                    label: Text('${l10n.inProgress} ${counts.active}'),
+                  ),
+                  ButtonSegment(
+                    value: TaskViewFilter.completed,
+                    label: Text('${l10n.completed} ${counts.completed}'),
+                  ),
+                ],
+                selected: {_viewFilter},
+                onSelectionChanged: (values) =>
+                    _handleViewFilterChanged(values.first),
+                style: ButtonStyle(
+                  visualDensity: VisualDensity.compact,
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  textStyle: WidgetStatePropertyAll(theme.textTheme.labelLarge),
+                ),
+              ),
+              const Spacer(),
+              if (instanceIds.length > 1)
+                PopupMenuButton<String>(
+                  tooltip: l10n.instance,
+                  // null would be read as "dismissed"; use a sentinel for
+                  // "all instances" and translate it in the handler.
+                  onSelected: (value) => _handleInstanceSelected(
+                    value == _allInstancesSentinel ? null : value,
+                  ),
+                  itemBuilder: (context) => [
+                    PopupMenuItem<String>(
+                      value: _allInstancesSentinel,
+                      child: Text(l10n.allInstances),
+                    ),
+                    for (final id in instanceIds)
+                      PopupMenuItem<String>(
+                        value: id,
+                        child: Text(_instanceNames[id] ?? id),
+                      ),
+                  ],
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.dns_outlined, size: 16),
+                        const SizedBox(width: 6),
+                        Text(selectedInstanceName),
+                        const Icon(Icons.arrow_drop_down),
+                      ],
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  PreferredSizeWidget _buildSelectionAppBar(
+    BuildContext context,
+    AppLocalizations l10n,
+    List<DownloadTask> selectedTasks,
+    int pauseableCount,
+    int resumableCount,
+    int deletableCount,
+  ) {
+    return AppBar(
+      leading: IconButton(
+        tooltip: l10n.clear,
+        onPressed: _clearSelection,
+        icon: const Icon(Icons.close),
+      ),
+      title: Text(l10n.selectedCount('${selectedTasks.length}')),
+      actions: [
+        IconButton(
+          tooltip: l10n.pause,
+          onPressed: pauseableCount > 0
+              ? () => _showPauseDialog(context, tasks: selectedTasks)
+              : null,
+          icon: const Icon(Icons.pause_outlined),
+        ),
+        IconButton(
+          tooltip: l10n.resume,
+          onPressed: resumableCount > 0
+              ? () => _showResumeDialog(context, tasks: selectedTasks)
+              : null,
+          icon: const Icon(Icons.play_arrow_outlined),
+        ),
+        IconButton(
+          tooltip: l10n.delete,
+          onPressed: deletableCount > 0
+              ? () => _showDeleteDialog(context, tasks: selectedTasks)
+              : null,
+          icon: const Icon(Icons.delete_outline),
+        ),
+        const SizedBox(width: 8),
+      ],
+    );
+  }
+
+  String _sortLabel(AppLocalizations l10n, TaskSortOption option) {
+    return switch (option) {
+      TaskSortOption.startTime => l10n.startTime,
+      TaskSortOption.name => l10n.name,
+      TaskSortOption.progress => l10n.progress,
+      TaskSortOption.size => l10n.size,
+      TaskSortOption.speed => l10n.speed,
+      TaskSortOption.instance => l10n.instance,
+    };
   }
 
   void _showResumeDialog(BuildContext context, {List<DownloadTask>? tasks}) {
@@ -874,7 +1023,6 @@ class DownloadPageState extends State<DownloadPage>
               lowercasePath.endsWith('.meta4')
           ? selectedPath
           : null,
-      initialTabIndex: lowercasePath.endsWith('.torrent') ? 1 : 2,
     );
   }
 
@@ -883,7 +1031,6 @@ class DownloadPageState extends State<DownloadPage>
     String? initialUri,
     String? initialTorrentFilePath,
     String? initialMetalinkFilePath,
-    int initialTabIndex = 0,
   }) async {
     final pageContext = context;
     final l10n = AppLocalizations.of(context)!;
@@ -896,10 +1043,15 @@ class DownloadPageState extends State<DownloadPage>
     final defaultTarget = instanceManager.getPreferredTargetInstance();
 
     if (targetInstances.isEmpty) {
+      final engineStarting =
+          instanceManager.builtinEngineAvailability ==
+          BuiltinEngineAvailability.starting;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            initialUri == null
+            engineStarting
+                ? l10n.engineStartingWait
+                : initialUri == null
                 ? l10n.connectBeforeAddingTasks
                 : l10n.connectBeforeHandlingExternalLink,
           ),
@@ -917,7 +1069,6 @@ class DownloadPageState extends State<DownloadPage>
           initialUri: initialUri,
           initialTorrentFilePath: initialTorrentFilePath,
           initialMetalinkFilePath: initialMetalinkFilePath,
-          initialTabIndex: initialTabIndex,
           initialShowDownloadsAfterAdd: settings.showDownloadsAfterAdd,
           onAddTask:
               (
@@ -949,20 +1100,6 @@ class DownloadPageState extends State<DownloadPage>
                   final options = <String, dynamic>{...taskOptions};
                   if (downloadDir.trim().isNotEmpty) {
                     options['dir'] = downloadDir.trim();
-                    if (taskType == 'uri' &&
-                        settings.fileCategoryRoutingEnabled) {
-                      final subdir = categorySubdirForUris(
-                        uri,
-                        settings.fileCategoryRules,
-                      );
-                      if (subdir != null) {
-                        final base = '${options['dir']}';
-                        final pathContext = base.contains('\\')
-                            ? p.Context(style: p.Style.windows)
-                            : p.Context(style: p.Style.posix);
-                        options['dir'] = pathContext.join(base, subdir);
-                      }
-                    }
                   }
 
                   switch (taskType) {
@@ -1054,88 +1191,4 @@ class DownloadPageState extends State<DownloadPage>
 
   @override
   bool get wantKeepAlive => true;
-}
-
-class _SelectionToolbar extends StatelessWidget {
-  final int selectedCount;
-  final int visibleCount;
-  final int pauseableSelectedCount;
-  final int resumableSelectedCount;
-  final int deletableSelectedCount;
-  final AppLocalizations l10n;
-  final VoidCallback onClearSelection;
-  final VoidCallback onSelectAll;
-  final VoidCallback onPauseSelected;
-  final VoidCallback onResumeSelected;
-  final VoidCallback onDeleteSelected;
-
-  const _SelectionToolbar({
-    required this.selectedCount,
-    required this.visibleCount,
-    required this.pauseableSelectedCount,
-    required this.resumableSelectedCount,
-    required this.deletableSelectedCount,
-    required this.l10n,
-    required this.onClearSelection,
-    required this.onSelectAll,
-    required this.onPauseSelected,
-    required this.onResumeSelected,
-    required this.onDeleteSelected,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-
-    return Container(
-      width: double.infinity,
-      constraints: const BoxConstraints(minHeight: 44),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-      color: colorScheme.primaryContainer.withValues(alpha: 0.45),
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: Row(
-          children: [
-            Text(
-              l10n.selectedCount(selectedCount.toString()),
-              style: Theme.of(
-                context,
-              ).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w600),
-            ),
-            const SizedBox(width: 8),
-            TextButton(
-              onPressed: onSelectAll,
-              child: Text(
-                selectedCount == visibleCount
-                    ? l10n.allVisibleSelected
-                    : l10n.selectAllVisible,
-              ),
-            ),
-            const SizedBox(width: 4),
-            IconButton(
-              tooltip: l10n.pause,
-              onPressed: pauseableSelectedCount > 0 ? onPauseSelected : null,
-              icon: const Icon(Icons.pause_outlined, size: 19),
-            ),
-            IconButton(
-              tooltip: l10n.resume,
-              onPressed: resumableSelectedCount > 0 ? onResumeSelected : null,
-              icon: const Icon(Icons.play_arrow_outlined, size: 20),
-            ),
-            IconButton(
-              tooltip: l10n.delete,
-              color: colorScheme.error,
-              onPressed: deletableSelectedCount > 0 ? onDeleteSelected : null,
-              icon: const Icon(Icons.delete_outline, size: 19),
-            ),
-            IconButton(
-              tooltip: l10n.clear,
-              onPressed: onClearSelection,
-              icon: const Icon(Icons.close, size: 19),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 }

@@ -1,35 +1,45 @@
-import '../utils/serial_executor.dart';
+import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:uuid/uuid.dart';
 import '../models/aria2_instance.dart';
+import '../models/builtin_engine_availability.dart';
 import '../repositories/instance_repository.dart';
 import 'aria2_rpc_client.dart';
 import '../utils/logging.dart';
+import '../utils/serial_executor.dart';
 import 'builtin_instance_service.dart';
 
 /// Unified instance management service class, combining the functionality of InstanceManager and NotifiableInstanceManager
 class InstanceManager extends ChangeNotifier with Loggable {
   static const Duration _builtinConnectionWindow = Duration(seconds: 10);
   static const Duration _builtinProbeTimeout = Duration(seconds: 1);
-  static const Duration _builtinStartupTimeout = Duration(seconds: 12);
 
-  InstanceManager({InstanceRepository? repository})
-    : _repository = repository ?? InstanceRepository();
+  InstanceManager({
+    InstanceRepository? repository,
+    BuiltinInstanceService? builtinInstanceService,
+  }) : _repository = repository ?? InstanceRepository(),
+       _builtinInstanceService =
+           builtinInstanceService ?? BuiltinInstanceService();
 
   final _mutations = SerialExecutor();
   List<Aria2Instance> _instances = [];
+  BuiltinEngineAvailability _builtinEngineAvailability =
+      BuiltinEngineAvailability.unavailable;
   final InstanceRepository _repository;
   final Uuid _uuid = const Uuid();
-  final BuiltinInstanceService _builtinInstanceService =
-      BuiltinInstanceService();
+  final BuiltinInstanceService _builtinInstanceService;
   List<Aria2Instance>? _cachedConnectedInstances;
   bool _credentialsBlocked = false;
   bool _isDisposed = false;
+  bool _isShuttingDown = false;
   final Map<String, Future<bool>> _connectionOperations = {};
 
   List<Aria2Instance> get instances => List.unmodifiable(_instances);
+
+  BuiltinEngineAvailability get builtinEngineAvailability =>
+      _builtinEngineAvailability;
 
   void _invalidateConnectedCache() {
     _cachedConnectedInstances = null;
@@ -115,20 +125,9 @@ class InstanceManager extends ChangeNotifier with Loggable {
 
       await refreshBuiltinInstanceConfig();
 
-      // Finish the built-in startup attempt before presenting the main window.
       final builtinInstance = getBuiltinInstance();
-      if (builtinInstance != null) {
-        await connectInstance(builtinInstance).timeout(
-          _builtinStartupTimeout,
-          onTimeout: () {
-            w(
-              'Built-in instance startup exceeded '
-              '${_builtinStartupTimeout.inSeconds} seconds; continuing '
-              'application initialization',
-            );
-            return false;
-          },
-        );
+      if (builtinInstance != null && !_isDisposed) {
+        unawaited(_connectBuiltinAtLaunch(builtinInstance));
       }
 
       i(
@@ -142,6 +141,17 @@ class InstanceManager extends ChangeNotifier with Loggable {
       );
     }
     _notifyAfterBuild();
+  }
+
+  Future<void> _connectBuiltinAtLaunch(Aria2Instance instance) async {
+    try {
+      final connected = await connectInstance(instance);
+      if (!connected) {
+        w('Built-in engine did not connect during startup');
+      }
+    } catch (error, stackTrace) {
+      e('Built-in engine startup failed', error: error, stackTrace: stackTrace);
+    }
   }
 
   /// Notifies listeners without depending on a frame being scheduled, so
@@ -303,13 +313,20 @@ class InstanceManager extends ChangeNotifier with Loggable {
 
   /// Connect to instance
   Future<bool> connectInstance(Aria2Instance instance) async {
+    if (_isDisposed || _isShuttingDown) return false;
     final existing = _connectionOperations[instance.id];
     if (existing != null) {
       return existing;
     }
-    final operation = _connectInstance(instance);
+    final operation = Future.microtask(() => _connectInstance(instance));
     _connectionOperations[instance.id] = operation;
     try {
+      updateInstanceInList(
+        instance.id,
+        ConnectionStatus.connecting,
+        version: instance.version,
+        errorMessage: '',
+      );
       return await operation;
     } finally {
       if (identical(_connectionOperations[instance.id], operation)) {
@@ -319,14 +336,10 @@ class InstanceManager extends ChangeNotifier with Loggable {
   }
 
   Future<bool> _connectInstance(Aria2Instance instance) async {
+    if (_isDisposed || _isShuttingDown) return false;
+
     try {
       var resolvedInstance = instance;
-      updateInstanceInList(
-        instance.id,
-        ConnectionStatus.connecting,
-        version: instance.version,
-        errorMessage: '',
-      );
 
       // If it's a built-in instance, start the process first
       if (instance.type == InstanceType.builtin) {
@@ -342,21 +355,27 @@ class InstanceManager extends ChangeNotifier with Loggable {
             instance.id,
             ConnectionStatus.failed,
             errorMessage: validationError,
+            builtinFilesUnavailable: true,
           );
           return false;
         }
+        if (_isDisposed || _isShuttingDown) return false;
         i('Starting built-in Aria2 process before connecting');
         final isStarted = await _builtinInstanceService.startInstance();
+        if (_isDisposed || _isShuttingDown) return false;
         if (!isStarted) {
           e('Failed to start built-in Aria2 instance');
+          final validationError = _builtinInstanceService
+              .validateBuiltinFiles();
           final startFailureMessage =
               _builtinInstanceService.lastStartError ??
-              _builtinInstanceService.validateBuiltinFiles() ??
+              validationError ??
               'Failed to start built-in Aria2 instance';
           updateInstanceInList(
             instance.id,
             ConnectionStatus.failed,
             errorMessage: startFailureMessage,
+            builtinFilesUnavailable: validationError != null,
           );
           return false;
         }
@@ -370,6 +389,7 @@ class InstanceManager extends ChangeNotifier with Loggable {
       final canConnect = instance.type == InstanceType.builtin
           ? await _waitForConnection(resolvedInstance)
           : await checkConnection(resolvedInstance);
+      if (_isDisposed || _isShuttingDown) return false;
       if (!canConnect) {
         w(
           'Connection test failed, so instance ${resolvedInstance.name} was not connected',
@@ -408,7 +428,19 @@ class InstanceManager extends ChangeNotifier with Loggable {
         await client.close();
       }
 
-      // Update status in instance list
+      if (_isDisposed || _isShuttingDown) return false;
+      if (instance.type == InstanceType.builtin) {
+        if (!_builtinInstanceService.isRunning()) {
+          updateInstanceInList(
+            instance.id,
+            ConnectionStatus.failed,
+            errorMessage: 'Built-in aria2 exited before startup completed',
+          );
+          return false;
+        }
+        _builtinInstanceService.onConnected();
+      }
+
       updateInstanceInList(
         instance.id,
         ConnectionStatus.connected,
@@ -416,16 +448,12 @@ class InstanceManager extends ChangeNotifier with Loggable {
         errorMessage: '',
       );
 
-      if (instance.type == InstanceType.builtin) {
-        _builtinInstanceService.onConnected();
-      }
-
       i('Connected to instance ${resolvedInstance.name}');
-      notifyListeners();
 
       return true;
     } catch (e, stackTrace) {
       this.e('Failed to connect to instance', error: e, stackTrace: stackTrace);
+      if (_isDisposed || _isShuttingDown) return false;
 
       // If it's a built-in instance, stop the process if it was started
       if (instance.type == InstanceType.builtin) {
@@ -448,7 +476,7 @@ class InstanceManager extends ChangeNotifier with Loggable {
     var delay = const Duration(milliseconds: 150);
     while (true) {
       final remaining = deadline.difference(DateTime.now());
-      if (remaining <= Duration.zero) {
+      if (_isDisposed || _isShuttingDown || remaining <= Duration.zero) {
         return false;
       }
       final probeTimeout = remaining < _builtinProbeTimeout
@@ -508,6 +536,9 @@ class InstanceManager extends ChangeNotifier with Loggable {
     // A pending connect can take seconds (engine start, RPC probes); during a
     // fast exit we do not wait for it, so quitting is not delayed. The engine
     // is still terminated below and reaped by the OS Job Object on exit.
+    if (fast && instance.type == InstanceType.builtin) {
+      _isShuttingDown = true;
+    }
     final connectionOperation = _connectionOperations[instance.id];
     if (connectionOperation != null && !fast) {
       await connectionOperation;
@@ -517,7 +548,15 @@ class InstanceManager extends ChangeNotifier with Loggable {
       i(
         'Stopping built-in Aria2 process while disconnecting the built-in instance',
       );
-      await _builtinInstanceService.stopInstance(fast: fast);
+      final stopped = await _builtinInstanceService.stopInstance(fast: fast);
+      if (!stopped && !fast) {
+        updateInstanceInList(
+          instance.id,
+          ConnectionStatus.failed,
+          errorMessage: 'Failed to stop the built-in aria2 engine',
+        );
+        return;
+      }
     }
 
     // Update instance status to disconnected
@@ -527,8 +566,6 @@ class InstanceManager extends ChangeNotifier with Loggable {
       version: instance.version,
       errorMessage: '',
     );
-
-    notifyListeners();
   }
 
   /// Update instance status in instance list
@@ -537,9 +574,23 @@ class InstanceManager extends ChangeNotifier with Loggable {
     ConnectionStatus status, {
     String? version,
     String? errorMessage,
+    bool builtinFilesUnavailable = false,
   }) {
     final index = _instances.indexWhere((i) => i.id == instanceId);
     if (index != -1) {
+      if (_instances[index].type == InstanceType.builtin) {
+        _builtinEngineAvailability = switch (status) {
+          ConnectionStatus.disconnected =>
+            BuiltinEngineAvailability.unavailable,
+          ConnectionStatus.connecting => BuiltinEngineAvailability.starting,
+          ConnectionStatus.connected ||
+          ConnectionStatus.reconnecting => BuiltinEngineAvailability.running,
+          ConnectionStatus.failed =>
+            builtinFilesUnavailable
+                ? BuiltinEngineAvailability.unavailable
+                : BuiltinEngineAvailability.failed,
+        };
+      }
       _instances[index] = _instances[index].copyWith(
         status: status,
         version: version,
@@ -558,6 +609,18 @@ class InstanceManager extends ChangeNotifier with Loggable {
   }) {
     final instance = getInstanceById(instanceId);
     if (instance == null) {
+      return;
+    }
+    if (isStale &&
+        consecutiveFailures >= 2 &&
+        instance.type == InstanceType.builtin &&
+        builtinEngineAvailability == BuiltinEngineAvailability.running &&
+        !_builtinInstanceService.isRunning()) {
+      updateInstanceInList(
+        instanceId,
+        ConnectionStatus.failed,
+        errorMessage: 'The built-in aria2 engine exited unexpectedly',
+      );
       return;
     }
     if (isStale &&

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:setsuna/models/engine_options.dart';
 import 'package:setsuna/models/settings.dart';
 import 'package:setsuna/utils/speed_schedule.dart';
 
@@ -74,7 +75,6 @@ void main() {
       });
 
       test('has expected default UI settings', () {
-        expect(settings.autoHideWindow, isFalse);
         expect(settings.showTraySpeed, isTrue);
         expect(settings.taskNotification, isTrue);
         expect(settings.skipDeleteConfirm, isFalse);
@@ -83,26 +83,14 @@ void main() {
         expect(settings.showProgressBar, isTrue);
         expect(settings.keepAwake, isFalse);
         expect(settings.shutdownWhenComplete, isFalse);
-        expect(settings.fileCategoryRoutingEnabled, isFalse);
-        expect(settings.fileCategoryRules, isEmpty);
         expect(settings.lastUpdateCheckTimestamp, 0);
         expect(settings.clipboardMonitorEnabled, isFalse);
         expect(settings.clipboardMonitorSchemes, 0xF);
-        expect(settings.hideTitleBar, isFalse);
       });
 
       test('has expected default file settings', () {
         expect(settings.autoFileRenaming, isTrue);
         expect(settings.allowOverwrite, isFalse);
-      });
-
-      test('has expected default tracker settings', () {
-        expect(settings.autoSyncTracker, isTrue);
-        expect(settings.lastSyncTrackerTime, 0);
-        expect(
-          settings.trackerSource,
-          'https://fastly.jsdelivr.net/gh/ngosang/trackerslist/trackers_best_ip.txt',
-        );
       });
 
       test('isLoaded is false before loadSettings', () {
@@ -232,6 +220,54 @@ void main() {
         expect(snapshot['userAgent'], 'Setsuna Test');
       });
 
+      test('keeps values the shared engine editor accepts', () async {
+        final repository = MemorySettingsRepository(<String, dynamic>{
+          'maxConcurrentDownloads': EngineOptions.maxConcurrentDownloadsLimit,
+          'maxOverallDownloadLimit': EngineOptions.maxSpeedLimitKbps,
+          'seedTime': EngineOptions.maxSeedTimeMinutes,
+          'seedRatio': 1000.0,
+        });
+        final settings = Settings(repository: repository);
+
+        await settings.loadSettings();
+
+        expect(
+          settings.maxConcurrentDownloads,
+          EngineOptions.maxConcurrentDownloadsLimit,
+        );
+        expect(
+          settings.maxOverallDownloadLimit,
+          EngineOptions.maxSpeedLimitKbps,
+        );
+        expect(settings.seedTime, EngineOptions.maxSeedTimeMinutes);
+        expect(settings.seedRatio, 1000.0);
+        // The values survive the round trip instead of being clamped back to
+        // the defaults on the next launch.
+        expect(
+          repository.savedValues!['maxConcurrentDownloads'],
+          EngineOptions.maxConcurrentDownloadsLimit,
+        );
+        expect(
+          repository.savedValues!['seedTime'],
+          EngineOptions.maxSeedTimeMinutes,
+        );
+      });
+
+      test('speed limit setters keep the editor maximum', () async {
+        final repository = MemorySettingsRepository(<String, dynamic>{});
+        final settings = Settings(repository: repository);
+        await settings.loadSettings();
+
+        await settings.setMaxOverallDownloadLimit(1 << 20);
+        await settings.setMaxOverallUploadLimit(-5);
+
+        expect(
+          settings.maxOverallDownloadLimit,
+          EngineOptions.maxSpeedLimitKbps,
+        );
+        expect(settings.maxOverallUploadLimit, 0);
+      });
+
       test(
         'repairs individual legacy values without resetting valid fields',
         () async {
@@ -254,7 +290,6 @@ void main() {
             'seedTime': 30.0,
             'btTracker': 'udp://one\n udp://two',
             'dhtListenPort': '70000',
-            'trackerSource': '',
             'userAgent': '',
           });
           final settings = Settings(repository: repository);
@@ -293,7 +328,6 @@ void main() {
           'autoStart': false,
           'minimizeToTray': true,
           'runMode': 'tray',
-          'autoHideWindow': false,
           'showTraySpeed': true,
           'taskNotification': true,
           'protocolMagnetEnabled': false,
@@ -303,7 +337,6 @@ void main() {
           'showDownloadsAfterAdd': true,
           'showProgressBar': true,
           'keepAwake': false,
-          'hideTitleBar': false,
           'themeMode': 'system',
           'primaryColor': '4280391411',
           'customColorCode': null,
@@ -334,10 +367,6 @@ void main() {
           'enableUpnp': true,
           'sessionPath': '',
           'logPath': '',
-          'autoSyncTracker': true,
-          'lastSyncTrackerTime': 0,
-          'trackerSource':
-              'https://fastly.jsdelivr.net/gh/ngosang/trackerslist/trackers_best_ip.txt',
           'autoFileRenaming': true,
           'allowOverwrite': false,
           'userAgent':
@@ -439,10 +468,6 @@ void main() {
       test('reset restores all persisted automation preferences', () async {
         final repository = MemorySettingsRepository(<String, dynamic>{
           'shutdownWhenComplete': true,
-          'fileCategoryRoutingEnabled': true,
-          'fileCategoryRulesJson':
-              '["{\\"extensions\\":[\\"zip\\"],'
-              '\\"subdirectory\\":\\"Archives\\"}"]',
           'lastUpdateCheckTimestamp': 123,
           'clipboardMonitorEnabled': true,
           'clipboardMonitorSchemes': 0x04,
@@ -458,8 +483,6 @@ void main() {
         await settings.resetToDefaults();
 
         expect(settings.shutdownWhenComplete, isFalse);
-        expect(settings.fileCategoryRoutingEnabled, isFalse);
-        expect(settings.fileCategoryRules, isEmpty);
         expect(settings.lastUpdateCheckTimestamp, 0);
         expect(settings.clipboardMonitorEnabled, isFalse);
         expect(settings.clipboardMonitorSchemes, 0xF);

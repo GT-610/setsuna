@@ -48,6 +48,7 @@ class BuiltinInstanceService with Loggable {
   final BuiltinUpnpService _upnpService = BuiltinUpnpService();
   BuiltinInstanceApplyMode _pendingApplyMode = BuiltinInstanceApplyMode.none;
   Future<void> _lifecycleTail = Future<void>.value();
+  int _startupGeneration = 0;
   String? _lastStartError;
   Settings? _settings;
   int? _activeRpcPort;
@@ -75,12 +76,18 @@ class BuiltinInstanceService with Loggable {
       coreDir.createSync(recursive: true);
     }
 
-    _aria2cPath = p.join(
-      paths.bundledCoreDirectory.path,
-      'aria2c${Platform.isWindows ? '.exe' : ''}',
-    );
+    _aria2cPath = _resolveAria2ExecutablePath();
     _aria2ConfPath = p.join(coreDirPath, 'aria2.conf');
     _pidFile = File(p.join(coreDirPath, 'aria2.pid'));
+  }
+
+  String _resolveAria2ExecutablePath() {
+    final paths = AppPaths.instance;
+    final coreDirectory = paths.devCoreDirectory ?? paths.bundledCoreDirectory;
+    return p.join(
+      coreDirectory.path,
+      'aria2c${Platform.isWindows ? '.exe' : ''}',
+    );
   }
 
   String _getSettingsFilePath() {
@@ -133,6 +140,10 @@ class BuiltinInstanceService with Loggable {
       BuiltinEngineConfiguration(_readSettingsSnapshot(), AppPaths.instance);
 
   String? validateBuiltinFiles() {
+    if (!isRunning()) {
+      // Retry may follow provisioning a debug core while this window is open.
+      _aria2cPath = _resolveAria2ExecutablePath();
+    }
     final requiredFiles = <({String label, String path})>[
       (label: 'aria2c', path: _aria2cPath!),
       (label: 'aria2.conf', path: _aria2ConfPath!),
@@ -142,6 +153,10 @@ class BuiltinInstanceService with Loggable {
       final file = File(fileInfo.path);
       if (!file.existsSync()) {
         if (fileInfo.label == 'aria2c' && !Platform.isWindows) {
+          if (kDebugMode) {
+            return 'Built-in aria2 core is missing. Run tool/prepare_dev_core.sh '
+                'or set SETSUNA_CORE_DIR before launching the app.';
+          }
           return 'Built-in aria2 is not bundled for this platform. Remote instances remain available.';
         }
         return 'Missing ${fileInfo.label}: ${fileInfo.path}';
@@ -246,9 +261,14 @@ class BuiltinInstanceService with Loggable {
     return completer.future;
   }
 
-  Future<bool> startInstance() => _serializeLifecycle(_startInstance);
+  Future<bool> startInstance() {
+    final generation = _startupGeneration;
+    return _serializeLifecycle(() => _startInstance(generation));
+  }
 
-  Future<bool> _startInstance() async {
+  Future<bool> _startInstance(int generation) async {
+    if (generation != _startupGeneration) return false;
+
     try {
       _isConnected = false;
       _lastStartError = null;
@@ -281,6 +301,10 @@ class BuiltinInstanceService with Loggable {
       }
 
       if (await _adoptPersistedProcess()) {
+        if (generation != _startupGeneration) {
+          _discardStaleEngine(_managedPid);
+          return false;
+        }
         i('Adopted existing built-in Aria2 process, PID: $_managedPid');
         return true;
       }
@@ -291,6 +315,10 @@ class BuiltinInstanceService with Loggable {
             executablePath: _aria2cPath!,
           );
       if (legacyPid != null) {
+        if (generation != _startupGeneration) {
+          _discardStaleEngine(legacyPid);
+          return false;
+        }
         _managedPid = legacyPid;
         await _persistManagedPid(legacyPid);
         await ProcessLifecycleService.instance.attachToAppLifecycle(legacyPid);
@@ -328,6 +356,9 @@ class BuiltinInstanceService with Loggable {
         rpcPortOverride: resolvedRpcPort,
         useRecoveryPaths: recoveredFromPortCollision,
       );
+      // Fast exit can bypass the lifecycle queue while we are resolving a
+      // port or probing capabilities. Do not spawn after it has begun.
+      if (generation != _startupGeneration) return false;
       final process = await Process.start(
         _aria2cPath!,
         args,
@@ -338,11 +369,19 @@ class BuiltinInstanceService with Loggable {
         ),
         includeParentEnvironment: false,
       );
+      if (generation != _startupGeneration) {
+        process.kill();
+        return false;
+      }
       _aria2Process = process;
       _managedPid = process.pid;
       _activeRpcPort = resolvedRpcPort;
       try {
         await _persistManagedPid(process.pid);
+        if (generation != _startupGeneration) {
+          await _deletePidFileIfMatches(process.pid);
+          return false;
+        }
         if (!await ProcessLifecycleService.instance.attachToAppLifecycle(
           process.pid,
         )) {
@@ -398,6 +437,7 @@ class BuiltinInstanceService with Loggable {
     // in-flight start/stop could add seconds to quitting. The engine is
     // terminated immediately, and the OS Job Object reaps any straggler.
     if (fast) {
+      _startupGeneration++;
       return _stopInstance(fast: true);
     }
     return _serializeLifecycle(() => _stopInstance(fast: false));
@@ -766,7 +806,22 @@ class BuiltinInstanceService with Loggable {
     );
   }
 
+  /// Stops an engine that a superseded start adopted or discovered, so it does
+  /// not keep running after the service that owns it is gone.
+  void _discardStaleEngine(int? pid) {
+    _managedPid = null;
+    _isConnected = false;
+    _activeRpcPort = null;
+    if (pid != null) {
+      Process.killPid(pid);
+    }
+  }
+
   void dispose() {
+    // A start can still be resolving a port or probing capabilities without
+    // having spawned a process yet; invalidate it so it cannot launch after
+    // this service is gone.
+    _startupGeneration++;
     if (isRunning()) {
       unawaited(stopInstance());
     } else {

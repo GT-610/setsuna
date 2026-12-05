@@ -108,15 +108,10 @@ class TaskDetailsDialog {
               fileSelectionSourceSignature = currentSignature;
             }
             final overviewTab = Tab(text: l10n.overview);
-            final piecesTab = Tab(text: l10n.pieces);
             final filesTab = Tab(text: l10n.filesTitle);
-            final optionsTab = Tab(text: l10n.taskOptions);
             final tabs = <Tab>[
               overviewTab,
-              piecesTab,
               filesTab,
-              optionsTab,
-              if (isBtTask) Tab(text: l10n.trackers),
               if (isBtTask) Tab(text: l10n.peers),
             ];
             String buildRefreshSignature(DownloadTask task) {
@@ -490,16 +485,88 @@ class TaskDetailsDialog {
                                             '${l10n.torrentComment}: ${torrentMetadata.comment!}',
                                           ),
                                       ],
+                                      const SizedBox(height: 12),
+                                      ExpansionTile(
+                                        tilePadding: EdgeInsets.zero,
+                                        title: Text(l10n.showAdvancedOptions),
+                                        children: [
+                                          if (isBtTask) ...[
+                                            ExpansionTile(
+                                              tilePadding: EdgeInsets.zero,
+                                              title: Text(l10n.pieces),
+                                              children: [
+                                                Padding(
+                                                  padding: const EdgeInsets.all(
+                                                    12,
+                                                  ),
+                                                  child:
+                                                      TaskDetailsBtHelpers.buildBitfieldVisualization(
+                                                        context,
+                                                        currentTask,
+                                                      ),
+                                                ),
+                                              ],
+                                            ),
+                                            ExpansionTile(
+                                              tilePadding: EdgeInsets.zero,
+                                              title: Text(l10n.trackers),
+                                              children: [
+                                                Padding(
+                                                  padding: const EdgeInsets.all(
+                                                    12,
+                                                  ),
+                                                  child:
+                                                      currentTask.trackers ==
+                                                              null ||
+                                                          currentTask
+                                                              .trackers!
+                                                              .isEmpty
+                                                      ? Text(
+                                                          l10n.noTrackerInformation,
+                                                        )
+                                                      : SelectableText(
+                                                          currentTask.trackers!
+                                                              .join('\n'),
+                                                        ),
+                                                ),
+                                              ],
+                                            ),
+                                          ],
+                                          ExpansionTile(
+                                            tilePadding: EdgeInsets.zero,
+                                            title: Text(l10n.taskOptions),
+                                            children: [
+                                              SizedBox(
+                                                height: 360,
+                                                child: MultiProvider(
+                                                  providers: [
+                                                    ChangeNotifierProvider<
+                                                      InstanceManager
+                                                    >.value(
+                                                      value: instanceManager,
+                                                    ),
+                                                    ChangeNotifierProvider<
+                                                      DownloadDataService
+                                                    >.value(
+                                                      value:
+                                                          downloadDataService,
+                                                    ),
+                                                  ],
+                                                  child: TaskDetailsOptionsTab(
+                                                    key: ValueKey(
+                                                      '${currentTask.instanceId}:${currentTask.id}',
+                                                    ),
+                                                    task: currentTask,
+                                                    onSaved: onTaskUpdated,
+                                                  ),
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ],
+                                      ),
                                     ],
                                   ),
-                                ),
-                                SingleChildScrollView(
-                                  padding: const EdgeInsets.all(16),
-                                  child:
-                                      TaskDetailsBtHelpers.buildBitfieldVisualization(
-                                        context,
-                                        currentTask,
-                                      ),
                                 ),
                                 SingleChildScrollView(
                                   padding: const EdgeInsets.all(8),
@@ -833,34 +900,6 @@ class TaskDetailsDialog {
                                     ],
                                   ),
                                 ),
-                                MultiProvider(
-                                  providers: [
-                                    ChangeNotifierProvider<
-                                      InstanceManager
-                                    >.value(value: instanceManager),
-                                    ChangeNotifierProvider<
-                                      DownloadDataService
-                                    >.value(value: downloadDataService),
-                                  ],
-                                  child: TaskDetailsOptionsTab(
-                                    key: ValueKey(
-                                      '${currentTask.instanceId}:${currentTask.id}',
-                                    ),
-                                    task: currentTask,
-                                    onSaved: onTaskUpdated,
-                                  ),
-                                ),
-                                if (isBtTask)
-                                  SingleChildScrollView(
-                                    padding: const EdgeInsets.all(8),
-                                    child:
-                                        (currentTask.trackers == null ||
-                                            currentTask.trackers!.isEmpty)
-                                        ? Text(l10n.noTrackerInformation)
-                                        : SelectableText(
-                                            currentTask.trackers!.join('\n'),
-                                          ),
-                                  ),
                                 if (isBtTask)
                                   Padding(
                                     padding: const EdgeInsets.all(8),

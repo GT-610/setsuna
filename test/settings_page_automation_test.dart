@@ -44,6 +44,11 @@ void main() {
     );
   });
 
+  Future<void> openTab(WidgetTester tester, String label) async {
+    await tester.tap(find.widgetWithText(Tab, label));
+    await tester.pumpAndSettle();
+  }
+
   Future<Settings> pumpSettingsPage(
     WidgetTester tester, {
     Map<String, dynamic>? values,
@@ -85,6 +90,7 @@ void main() {
 
     final httpChip = find.widgetWithText(FilterChip, 'HTTP(S)');
     await tester.ensureVisible(httpChip);
+    await tester.pumpAndSettle();
     await tester.tap(httpChip);
     await tester.pumpAndSettle();
 
@@ -107,6 +113,7 @@ void main() {
 
     final httpChip = find.widgetWithText(FilterChip, 'HTTP(S)');
     await tester.ensureVisible(httpChip);
+    await tester.pumpAndSettle();
     await tester.tap(httpChip);
     await tester.pump();
 
@@ -128,8 +135,10 @@ void main() {
       updateCheckService: _FailedUpdateCheckService(),
     );
 
+    await openTab(tester, 'About');
     final checkTile = find.text('Check for updates');
     await tester.ensureVisible(checkTile);
+    await tester.pumpAndSettle();
     expect(find.byIcon(Icons.refresh_rounded), findsOneWidget);
     await tester.tap(checkTile);
     await tester.pump();
@@ -144,8 +153,10 @@ void main() {
     final service = _PendingUpdateCheckService();
     await pumpSettingsPage(tester, updateCheckService: service);
 
+    await openTab(tester, 'About');
     final checkTile = find.text('Check for updates');
     await tester.ensureVisible(checkTile);
+    await tester.pumpAndSettle();
     await tester.tap(checkTile);
     await tester.pump();
     await tester.tap(checkTile);

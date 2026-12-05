@@ -3,16 +3,21 @@ import 'package:provider/provider.dart';
 
 import '../../../../generated/l10n/l10n.dart';
 import '../../../../models/aria2_instance.dart';
+import '../../../../models/builtin_engine_availability.dart';
 import '../../../../models/settings.dart';
 import '../../../../services/instance_manager.dart';
 import '../../../../services/settings_service.dart';
+import '../../../../utils/builtin_engine_labels.dart';
 import '../../builtin_instance_settings_page.dart';
 
+/// One instance row.
+///
+/// A plain [ListTile]: status icon, name, connection detail, one primary
+/// action and an overflow menu. Rare actions (settings, maintenance, edit,
+/// delete) live in the menu instead of a row of seven icons.
 class InstanceCard extends StatefulWidget {
   final Aria2Instance instance;
-  final bool isSelected;
   final bool isChecking;
-  final Function(Aria2Instance) onSelect;
   final Function(Aria2Instance) onCheckStatus;
   final Function(Aria2Instance) onToggleConnection;
   final Function(Aria2Instance) onEdit;
@@ -23,9 +28,7 @@ class InstanceCard extends StatefulWidget {
   const InstanceCard({
     super.key,
     required this.instance,
-    required this.isSelected,
     required this.isChecking,
-    required this.onSelect,
     required this.onCheckStatus,
     required this.onToggleConnection,
     required this.onEdit,
@@ -38,7 +41,11 @@ class InstanceCard extends StatefulWidget {
   State<InstanceCard> createState() => _InstanceCardState();
 }
 
+enum _InstanceMenuAction { settings, maintenance, check, edit, delete }
+
 class _InstanceCardState extends State<InstanceCard> {
+  bool get _isBuiltin => widget.instance.type == InstanceType.builtin;
+
   void _openBuiltinSettings(BuildContext context) {
     final settings = Provider.of<Settings>(context, listen: false);
     final instanceManager = Provider.of<InstanceManager>(
@@ -68,87 +75,247 @@ class _InstanceCardState extends State<InstanceCard> {
     );
   }
 
-  void _openRemoteSettings(BuildContext context) {
-    widget.onOpenRemoteSettings(widget.instance);
-  }
-
-  void _openRemoteStatus(BuildContext context) {
-    widget.onOpenRemoteStatus(widget.instance);
-  }
-
-  Color _getStatusColor(ConnectionStatus status, ColorScheme colorScheme) {
-    switch (status) {
-      case ConnectionStatus.disconnected:
-        return colorScheme.surfaceContainerHighest;
-      case ConnectionStatus.connecting:
-      case ConnectionStatus.reconnecting:
-        return colorScheme.primary;
-      case ConnectionStatus.connected:
-        return colorScheme.secondary;
-      case ConnectionStatus.failed:
-        return colorScheme.error;
-    }
-  }
-
-  Widget _getStatusIcon(ConnectionStatus status) {
-    switch (status) {
-      case ConnectionStatus.disconnected:
-        return const Icon(Icons.link_off, size: 16, color: Colors.white);
-      case ConnectionStatus.connecting:
-      case ConnectionStatus.reconnecting:
-        return const SizedBox(
-          width: 16,
-          height: 16,
-          child: CircularProgressIndicator(
-            strokeWidth: 2,
-            valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-          ),
-        );
-      case ConnectionStatus.connected:
-        return const Icon(Icons.link, size: 16, color: Colors.white);
-      case ConnectionStatus.failed:
-        return const Icon(Icons.error_outline, size: 16, color: Colors.white);
-    }
-  }
-
-  Chip _getStatusChip(
-    BuildContext context,
-    ConnectionStatus status,
-    ColorScheme colorScheme,
-  ) {
+  @override
+  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    late final String label;
-    late final Color backgroundColor;
-    late final Color textColor;
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final availability = _isBuiltin
+        ? context.select<InstanceManager, BuiltinEngineAvailability>(
+            (manager) => manager.builtinEngineAvailability,
+          )
+        : null;
+    final status = availability == BuiltinEngineAvailability.unavailable
+        ? ConnectionStatus.disconnected
+        : widget.instance.status;
+    final statusLabel = status == ConnectionStatus.reconnecting
+        ? l10n.connecting
+        : availability?.label(l10n) ?? _remoteStatusLabel(l10n, status);
+    final isConnected = status == ConnectionStatus.connected;
 
-    switch (status) {
-      case ConnectionStatus.disconnected:
-        label = l10n.disconnected;
-        backgroundColor = colorScheme.surfaceContainerHighest;
-        textColor = colorScheme.onSurfaceVariant;
-        break;
-      case ConnectionStatus.connecting:
-      case ConnectionStatus.reconnecting:
-        label = l10n.connecting;
-        backgroundColor = colorScheme.primary.withValues(alpha: 0.2);
-        textColor = colorScheme.primary;
-        break;
-      case ConnectionStatus.connected:
-        label = l10n.connected;
-        backgroundColor = colorScheme.secondary.withValues(alpha: 0.2);
-        textColor = colorScheme.secondary;
-        break;
-      case ConnectionStatus.failed:
-        label = l10n.failed;
-        backgroundColor = colorScheme.error.withValues(alpha: 0.2);
-        textColor = colorScheme.error;
-        break;
+    return ListTile(
+      // Tapping a row opens the only thing that row can configure: the
+      // engine settings for the built-in engine, the remote profile settings
+      // for a connected remote instance.
+      onTap: isConnected
+          ? () => _isBuiltin
+                ? _openBuiltinSettings(context)
+                : widget.onOpenRemoteSettings(widget.instance)
+          : null,
+      leading: _buildStatusIcon(status, colorScheme),
+      title: Row(
+        children: [
+          Flexible(
+            child: Text(
+              widget.instance.name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          const SizedBox(width: 8),
+          Text(
+            _isBuiltin ? l10n.builtin : l10n.remote,
+            style: theme.textTheme.labelSmall?.copyWith(
+              color: colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ],
+      ),
+      subtitle: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            _subtitle(l10n, statusLabel),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(color: isConnected ? colorScheme.primary : null),
+          ),
+          if (widget.instance.errorMessage?.isNotEmpty == true)
+            Text(
+              widget.instance.errorMessage!,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(color: colorScheme.error),
+            ),
+          if (!_isBuiltin &&
+              widget.instance.rpcRequestHeaders.trim().isNotEmpty)
+            Text(
+              l10n.rpcHeadersConfigured,
+              style: TextStyle(color: colorScheme.tertiary),
+            ),
+        ],
+      ),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _buildPrimaryAction(l10n, status),
+          PopupMenuButton<_InstanceMenuAction>(
+            tooltip: l10n.moreActions,
+            onSelected: _handleMenuAction,
+            itemBuilder: (context) => [
+              if (_isBuiltin)
+                PopupMenuItem(
+                  value: _InstanceMenuAction.settings,
+                  child: ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.settings_outlined),
+                    title: Text(l10n.settings),
+                  ),
+                )
+              else ...[
+                PopupMenuItem(
+                  value: _InstanceMenuAction.settings,
+                  enabled: isConnected,
+                  child: ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.tune),
+                    title: Text(l10n.remoteAria2Settings),
+                  ),
+                ),
+                PopupMenuItem(
+                  value: _InstanceMenuAction.maintenance,
+                  enabled: isConnected,
+                  child: ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.monitor_heart_outlined),
+                    title: Text(l10n.remoteStatusMaintenance),
+                  ),
+                ),
+              ],
+              PopupMenuItem(
+                value: _InstanceMenuAction.check,
+                enabled: !widget.isChecking,
+                child: ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.wifi_find_outlined),
+                  title: Text(l10n.check),
+                ),
+              ),
+              if (!_isBuiltin) ...[
+                const PopupMenuDivider(),
+                PopupMenuItem(
+                  value: _InstanceMenuAction.edit,
+                  child: ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.edit_outlined),
+                    title: Text(l10n.editConnectionProfile),
+                  ),
+                ),
+                PopupMenuItem(
+                  value: _InstanceMenuAction.delete,
+                  child: ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: Icon(
+                      Icons.delete_outline,
+                      color: colorScheme.error,
+                    ),
+                    title: Text(
+                      l10n.delete,
+                      style: TextStyle(color: colorScheme.error),
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _handleMenuAction(_InstanceMenuAction action) {
+    switch (action) {
+      case _InstanceMenuAction.settings:
+        if (_isBuiltin) {
+          _openBuiltinSettings(context);
+        } else {
+          widget.onOpenRemoteSettings(widget.instance);
+        }
+      case _InstanceMenuAction.maintenance:
+        widget.onOpenRemoteStatus(widget.instance);
+      case _InstanceMenuAction.check:
+        widget.onCheckStatus(widget.instance);
+      case _InstanceMenuAction.edit:
+        widget.onEdit(widget.instance);
+      case _InstanceMenuAction.delete:
+        widget.onDelete(widget.instance);
     }
+  }
 
-    return Chip(
-      label:
-          status == ConnectionStatus.connecting ||
-              status == ConnectionStatus.reconnecting
+  String _remoteStatusLabel(AppLocalizations l10n, ConnectionStatus status) {
+    return switch (status) {
+      ConnectionStatus.disconnected => l10n.disconnected,
+      ConnectionStatus.connecting ||
+      ConnectionStatus.reconnecting => l10n.connecting,
+      ConnectionStatus.connected => l10n.connected,
+      ConnectionStatus.failed => l10n.failed,
+    };
+  }
+
+  String _subtitle(AppLocalizations l10n, String statusLabel) {
+    final version = widget.instance.version;
+    final versionText = version == null || version.isEmpty
+        ? null
+        : l10n.aria2Version(version);
+    final parts = <String>[
+      statusLabel,
+      if (!_isBuiltin) widget.instance.rpcUrl,
+      ?versionText,
+    ];
+    return parts.join(' · ');
+  }
+
+  Widget _buildStatusIcon(ConnectionStatus status, ColorScheme colorScheme) {
+    final (icon, color) = switch (status) {
+      ConnectionStatus.disconnected => (
+        Icons.link_off,
+        colorScheme.onSurfaceVariant,
+      ),
+      ConnectionStatus.connecting ||
+      ConnectionStatus.reconnecting => (Icons.sync, colorScheme.primary),
+      ConnectionStatus.connected => (Icons.link, colorScheme.primary),
+      ConnectionStatus.failed => (Icons.error_outline, colorScheme.error),
+    };
+    if (widget.isChecking ||
+        status == ConnectionStatus.connecting ||
+        status == ConnectionStatus.reconnecting) {
+      return const SizedBox(
+        width: 40,
+        height: 40,
+        child: Center(
+          child: SizedBox(
+            width: 18,
+            height: 18,
+            child: CircularProgressIndicator(strokeWidth: 2),
+          ),
+        ),
+      );
+    }
+    return Icon(icon, color: color);
+  }
+
+  Widget _buildPrimaryAction(AppLocalizations l10n, ConnectionStatus status) {
+    final (label, onPressed, busy) = switch (status) {
+      ConnectionStatus.disconnected => (
+        _isBuiltin ? l10n.builtinEngineStart : l10n.connect,
+        true,
+        false,
+      ),
+      ConnectionStatus.connecting || ConnectionStatus.reconnecting => (
+        _isBuiltin ? l10n.builtinEngineStarting : l10n.connecting,
+        false,
+        true,
+      ),
+      ConnectionStatus.connected => (l10n.disconnect, true, false),
+      ConnectionStatus.failed => (l10n.retry, true, false),
+    };
+
+    return TextButton(
+      onPressed: onPressed
+          ? () => widget.onToggleConnection(widget.instance)
+          : null,
+      child: busy
           ? Row(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -157,378 +324,11 @@ class _InstanceCardState extends State<InstanceCard> {
                   height: 12,
                   child: CircularProgressIndicator(strokeWidth: 2),
                 ),
-                const SizedBox(width: 4),
-                Text(label, style: TextStyle(fontSize: 12, color: textColor)),
+                const SizedBox(width: 6),
+                Text(label),
               ],
             )
-          : Text(label, style: TextStyle(fontSize: 12, color: textColor)),
-      backgroundColor: backgroundColor,
-      padding: EdgeInsets.zero,
-      visualDensity: VisualDensity.compact,
-    );
-  }
-
-  Widget _buildInlineTextAction(
-    BuildContext context, {
-    required VoidCallback? onPressed,
-    required IconData icon,
-    required String label,
-    bool destructive = false,
-    bool loading = false,
-  }) {
-    final colorScheme = Theme.of(context).colorScheme;
-
-    return TextButton.icon(
-      onPressed: onPressed,
-      icon: loading
-          ? const SizedBox(
-              width: 16,
-              height: 16,
-              child: CircularProgressIndicator(strokeWidth: 2),
-            )
-          : Icon(icon, size: 18),
-      label: Text(label),
-      style: TextButton.styleFrom(
-        foregroundColor: destructive ? colorScheme.error : null,
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-        minimumSize: const Size(0, 36),
-        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-        visualDensity: VisualDensity.compact,
-      ),
-    );
-  }
-
-  Widget _buildInlineIconAction({
-    required BuildContext context,
-    required String tooltip,
-    required IconData icon,
-    required VoidCallback? onPressed,
-    bool destructive = false,
-    bool loading = false,
-  }) {
-    final colorScheme = Theme.of(context).colorScheme;
-
-    return Tooltip(
-      message: tooltip,
-      child: IconButton(
-        onPressed: onPressed,
-        icon: loading
-            ? const SizedBox(
-                width: 18,
-                height: 18,
-                child: CircularProgressIndicator(strokeWidth: 2),
-              )
-            : Icon(
-                icon,
-                size: 20,
-                color: destructive ? colorScheme.error : null,
-              ),
-        padding: const EdgeInsets.all(8),
-        constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
-        visualDensity: VisualDensity.compact,
-        splashRadius: 20,
-      ),
-    );
-  }
-
-  Widget _buildStatusAction(
-    ConnectionStatus status,
-    BuildContext context,
-    VoidCallback onPressed,
-  ) {
-    final l10n = AppLocalizations.of(context)!;
-
-    if (widget.instance.type == InstanceType.builtin) {
-      switch (status) {
-        case ConnectionStatus.disconnected:
-          return _buildInlineTextAction(
-            context,
-            onPressed: onPressed,
-            icon: Icons.link,
-            label: l10n.connect,
-          );
-        case ConnectionStatus.failed:
-          return _buildInlineTextAction(
-            context,
-            onPressed: onPressed,
-            icon: Icons.refresh,
-            label: l10n.retry,
-            destructive: true,
-          );
-        case ConnectionStatus.connecting:
-        case ConnectionStatus.reconnecting:
-          return _buildInlineTextAction(
-            context,
-            onPressed: null,
-            icon: Icons.link,
-            label: l10n.connecting,
-            loading: true,
-          );
-        default:
-          return const SizedBox.shrink();
-      }
-    }
-
-    switch (status) {
-      case ConnectionStatus.disconnected:
-        return _buildInlineIconAction(
-          context: context,
-          tooltip: l10n.connect,
-          icon: Icons.link,
-          onPressed: onPressed,
-        );
-      case ConnectionStatus.connecting:
-      case ConnectionStatus.reconnecting:
-        return _buildInlineIconAction(
-          context: context,
-          tooltip: l10n.disconnect,
-          icon: Icons.link_off,
-          onPressed: onPressed,
-          loading: true,
-        );
-      case ConnectionStatus.connected:
-        return _buildInlineIconAction(
-          context: context,
-          tooltip: l10n.disconnect,
-          icon: Icons.link_off,
-          onPressed: onPressed,
-          destructive: true,
-        );
-      case ConnectionStatus.failed:
-        return _buildInlineIconAction(
-          context: context,
-          tooltip: l10n.retry,
-          icon: Icons.refresh,
-          onPressed: onPressed,
-          destructive: true,
-        );
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-    final l10n = AppLocalizations.of(context)!;
-    final builtinVersionText =
-        widget.instance.version != null && widget.instance.version!.isNotEmpty
-        ? l10n.aria2Version(widget.instance.version!)
-        : l10n.versionWillAppearAfterConnection;
-
-    return Card(
-      margin: EdgeInsets.zero,
-      elevation: 0,
-      color: widget.isSelected
-          ? colorScheme.secondaryContainer.withValues(alpha: 0.45)
-          : colorScheme.surfaceContainerLowest,
-      surfaceTintColor: Colors.transparent,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(10),
-        side: BorderSide(
-          color: widget.isSelected
-              ? colorScheme.primary
-              : colorScheme.outlineVariant,
-        ),
-      ),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(10),
-        onTap: () => widget.onSelect(widget.instance),
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 24,
-                          height: 24,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: _getStatusColor(
-                              widget.instance.status,
-                              colorScheme,
-                            ),
-                          ),
-                          child: _getStatusIcon(widget.instance.status),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Text(
-                            widget.instance.name,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Chip(
-                          label: Text(
-                            widget.instance.type == InstanceType.builtin
-                                ? l10n.builtin
-                                : l10n.remote,
-                            style: const TextStyle(fontSize: 12),
-                          ),
-                          backgroundColor:
-                              widget.instance.type == InstanceType.builtin
-                              ? colorScheme.primary.withValues(alpha: 0.2)
-                              : colorScheme.surfaceContainerHighest,
-                          labelStyle: TextStyle(
-                            color: widget.instance.type == InstanceType.builtin
-                                ? colorScheme.primary
-                                : null,
-                          ),
-                          padding: EdgeInsets.zero,
-                          visualDensity: VisualDensity.compact,
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  _getStatusChip(context, widget.instance.status, colorScheme),
-                ],
-              ),
-              const SizedBox(height: 8),
-              if (widget.instance.type != InstanceType.builtin)
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      child: Padding(
-                        padding: const EdgeInsets.only(top: 8),
-                        child: Text(
-                          widget.instance.rpcUrl,
-                          style: TextStyle(color: colorScheme.onSurfaceVariant),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    _buildInlineIconAction(
-                      context: context,
-                      tooltip: l10n.check,
-                      icon: Icons.wifi_find_outlined,
-                      onPressed: widget.isChecking
-                          ? null
-                          : () => widget.onCheckStatus(widget.instance),
-                      loading: widget.isChecking,
-                    ),
-                    _buildInlineIconAction(
-                      context: context,
-                      tooltip: l10n.remoteStatusMaintenance,
-                      icon: Icons.monitor_heart_outlined,
-                      onPressed:
-                          widget.instance.status == ConnectionStatus.connected
-                          ? () => _openRemoteStatus(context)
-                          : null,
-                    ),
-                    _buildInlineIconAction(
-                      context: context,
-                      tooltip: l10n.remoteAria2Settings,
-                      icon: Icons.settings_outlined,
-                      onPressed:
-                          widget.instance.status == ConnectionStatus.connected
-                          ? () => _openRemoteSettings(context)
-                          : null,
-                    ),
-                    _buildInlineIconAction(
-                      context: context,
-                      tooltip: l10n.editConnectionProfile,
-                      icon: Icons.edit_outlined,
-                      onPressed: () => widget.onEdit(widget.instance),
-                    ),
-                    _buildInlineIconAction(
-                      context: context,
-                      tooltip: l10n.delete,
-                      icon: Icons.delete_outline,
-                      onPressed: () => widget.onDelete(widget.instance),
-                      destructive: true,
-                    ),
-                    _buildStatusAction(
-                      widget.instance.status,
-                      context,
-                      () => widget.onToggleConnection(widget.instance),
-                    ),
-                  ],
-                ),
-              if (widget.instance.type != InstanceType.builtin &&
-                  widget.instance.rpcRequestHeaders.trim().isNotEmpty) ...[
-                const SizedBox(height: 4),
-                Text(
-                  AppLocalizations.of(context)!.rpcHeadersConfigured,
-                  style: TextStyle(color: colorScheme.tertiary, fontSize: 12),
-                ),
-              ],
-              if (widget.instance.type == InstanceType.builtin)
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    Expanded(
-                      child: Text(
-                        builtinVersionText,
-                        style: TextStyle(
-                          color: colorScheme.tertiary,
-                          fontSize: 12,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Tooltip(
-                      message: l10n.settings,
-                      child: IconButton(
-                        onPressed: () => _openBuiltinSettings(context),
-                        icon: const Icon(Icons.settings_outlined, size: 20),
-                        padding: const EdgeInsets.all(8),
-                        constraints: const BoxConstraints(
-                          minWidth: 40,
-                          minHeight: 40,
-                        ),
-                        visualDensity: VisualDensity.compact,
-                        splashRadius: 20,
-                      ),
-                    ),
-                    if (widget.instance.status ==
-                            ConnectionStatus.disconnected ||
-                        widget.instance.status == ConnectionStatus.connecting ||
-                        widget.instance.status == ConnectionStatus.failed) ...[
-                      const SizedBox(width: 4),
-                      _buildStatusAction(
-                        widget.instance.status,
-                        context,
-                        () => widget.onToggleConnection(widget.instance),
-                      ),
-                    ],
-                  ],
-                ),
-              if (widget.instance.errorMessage != null &&
-                  widget.instance.errorMessage!.isNotEmpty) ...[
-                const SizedBox(height: 4),
-                Row(
-                  children: [
-                    Icon(Icons.warning, size: 14, color: colorScheme.error),
-                    const SizedBox(width: 4),
-                    Expanded(
-                      child: Text(
-                        widget.instance.errorMessage!,
-                        style: TextStyle(
-                          color: colorScheme.error,
-                          fontSize: 12,
-                        ),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ],
-          ),
-        ),
-      ),
+          : Text(label),
     );
   }
 }

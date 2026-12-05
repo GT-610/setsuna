@@ -98,33 +98,10 @@ class TaskActionDialogs {
       listen: false,
     );
 
-    final String title;
-    final String allInstancesText;
-    final String instanceActionPrefix;
-    final targetInstances = instanceManager.getConnectedInstances();
-
-    switch (actionType) {
-      case TaskActionType.resume:
-        title = l10n.resumeTasks;
-        allInstancesText = l10n.actionAcrossAllInstances(l10n.resumeTasks);
-        instanceActionPrefix = l10n.resumeTasks;
-        break;
-      case TaskActionType.pause:
-        title = l10n.pauseTasks;
-        allInstancesText = l10n.actionAcrossAllInstances(l10n.pauseTasks);
-        instanceActionPrefix = l10n.pauseTasks;
-        break;
-      case TaskActionType.delete:
-        title = l10n.deleteTasks;
-        allInstancesText = l10n.actionAcrossAllInstances(l10n.deleteTasks);
-        instanceActionPrefix = l10n.deleteTasks;
-        break;
-    }
-
     final allTasks = tasks ?? downloadDataService.tasks;
     final actionableAllTasks = actionableTasks(allTasks, actionType);
 
-    if (targetInstances.isEmpty) {
+    if (instanceManager.getConnectedInstances().isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(l10n.noConnectedInstancesForAction)),
       );
@@ -142,139 +119,57 @@ class TaskActionDialogs {
       return;
     }
 
-    showDialog(
-      context: context,
-      builder: (dialogContext) {
-        final colorScheme = Theme.of(dialogContext).colorScheme;
-
-        return AlertDialog(
-          title: Text(title),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                l10n.chooseActionScope,
-                style: Theme.of(dialogContext).textTheme.bodyMedium,
+    var deleteDownloadedFiles = false;
+    if (actionType == TaskActionType.delete) {
+      // With the preference enabled the user asked not to be prompted; the
+      // batch then removes task records only.
+      if (!settings.skipDeleteConfirm) {
+        final confirmed = await showDialog<bool>(
+          context: context,
+          builder: (dialogContext) => AlertDialog(
+            title: Text(l10n.deleteTasks),
+            content: Text(l10n.confirmRemoveSelectedTasks),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext, false),
+                child: Text(l10n.cancel),
               ),
-              const SizedBox(height: 12),
-              buildDialogOption(
-                dialogContext,
-                '$allInstancesText (${actionableAllTasks.length})',
-                enabled: actionableAllTasks.isNotEmpty,
-                onTap: () async {
-                  Navigator.pop(dialogContext);
-                  bool deleteDownloadedFiles = false;
-                  if (actionType == TaskActionType.delete) {
-                    if (!settings.skipDeleteConfirm) {
-                      final choice =
-                          await DownloadTaskService.promptDeleteDownloadedFiles(
-                            context,
-                            actionableAllTasks,
-                          );
-                      if (choice == null || !context.mounted) {
-                        return;
-                      }
-                      deleteDownloadedFiles = choice;
-                    }
-                  }
-                  final outcome = await _performActionForAllInstances(
-                    actionType,
-                    actionableAllTasks,
-                    instanceManager,
-                    downloadDataService,
-                    deleteDownloadedFiles: deleteDownloadedFiles,
-                  );
-                  if (!context.mounted) return;
-                  _showActionOutcome(context, actionType, outcome);
-                  onActionCompleted?.call();
-                },
+              FilledButton(
+                onPressed: () => Navigator.pop(dialogContext, true),
+                child: Text(l10n.removeTask),
               ),
-              const SizedBox(height: 8),
-              Container(height: 1, color: colorScheme.surfaceContainerHighest),
-              const SizedBox(height: 8),
-              ...targetInstances.map((instance) {
-                final instanceTasks = actionableTasks(
-                  allTasks
-                      .where((task) => task.instanceId == instance.id)
-                      .toList(),
-                  actionType,
-                );
-                return Column(
-                  children: [
-                    buildDialogOption(
-                      dialogContext,
-                      '${l10n.actionInInstance(instanceActionPrefix, instance.name)} (${instanceTasks.length})',
-                      enabled: instanceTasks.isNotEmpty,
-                      onTap: () async {
-                        Navigator.pop(dialogContext);
-                        bool deleteDownloadedFiles = false;
-                        if (actionType == TaskActionType.delete) {
-                          if (!settings.skipDeleteConfirm) {
-                            final choice =
-                                await DownloadTaskService.promptDeleteDownloadedFiles(
-                                  context,
-                                  instanceTasks,
-                                );
-                            if (choice == null) {
-                              return;
-                            }
-                            deleteDownloadedFiles = choice;
-                          }
-                        }
-                        if (!context.mounted) {
-                          return;
-                        }
-                        final outcome = await _performActionForInstance(
-                          instance,
-                          actionType,
-                          instanceTasks,
-                          downloadDataService,
-                          deleteDownloadedFiles: deleteDownloadedFiles,
-                        );
-                        if (!context.mounted) return;
-                        _showActionOutcome(context, actionType, outcome);
-                        onActionCompleted?.call();
-                      },
-                    ),
-                    const SizedBox(height: 8),
-                  ],
-                );
-              }),
             ],
           ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext),
-              child: Text(l10n.cancel),
-            ),
-          ],
         );
-      },
-    );
-  }
+        if (confirmed != true || !context.mounted) {
+          return;
+        }
+        final choice = await DownloadTaskService.promptDeleteDownloadedFiles(
+          context,
+          actionableAllTasks,
+        );
+        if (choice == null) {
+          return;
+        }
+        deleteDownloadedFiles = choice;
+      }
+    }
 
-  static Widget buildDialogOption(
-    BuildContext context,
-    String text, {
-    required VoidCallback onTap,
-    bool enabled = true,
-  }) {
-    return InkWell(
-      onTap: enabled ? onTap : null,
-      borderRadius: BorderRadius.circular(8),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        child: Text(
-          text,
-          style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-            color: enabled
-                ? null
-                : Theme.of(context).colorScheme.onSurfaceVariant,
-          ),
-        ),
-      ),
+    if (!context.mounted) {
+      return;
+    }
+    final outcome = await _performActionForAllInstances(
+      actionType,
+      actionableAllTasks,
+      instanceManager,
+      downloadDataService,
+      deleteDownloadedFiles: deleteDownloadedFiles,
     );
+    if (!context.mounted) {
+      return;
+    }
+    _showActionOutcome(context, actionType, outcome);
+    onActionCompleted?.call();
   }
 
   static Future<_TaskActionOutcome> _performActionForAllInstances(

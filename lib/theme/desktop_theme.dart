@@ -4,6 +4,9 @@ ThemeData buildDesktopTheme({
   required Color seedColor,
   required Brightness brightness,
 }) {
+  // Keep the default tonal-spot variant: surfaces then carry a light tint of
+  // the user's theme color. `DynamicSchemeVariant.neutral` was tried here and
+  // stripped that tint, which made every surface look washed out.
   final colorScheme = ColorScheme.fromSeed(
     seedColor: seedColor,
     brightness: brightness,
@@ -19,6 +22,12 @@ ThemeData buildDesktopTheme({
       elevation: 0,
       scrolledUnderElevation: 0,
       surfaceTintColor: Colors.transparent,
+      centerTitle: false,
+    ),
+    listTileTheme: const ListTileThemeData(
+      dense: true,
+      minVerticalPadding: 6,
+      contentPadding: EdgeInsets.symmetric(horizontal: 20),
     ),
     cardTheme: CardThemeData(
       elevation: 0,

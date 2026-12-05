@@ -3,11 +3,9 @@ import 'package:provider/provider.dart';
 
 import '../../generated/l10n/l10n.dart';
 import '../../models/aria2_instance.dart';
-import '../../services/download_data_service.dart';
 import '../../services/instance_manager.dart';
-import '../../widgets/desktop_page_header.dart';
 import '../remote_instance_settings_page.dart';
-import '../remote_instance_status_page.dart';
+import '../components/remote_instance_maintenance_dialog.dart';
 import 'components/instance_card.dart';
 import 'components/instance_dialog.dart';
 
@@ -20,7 +18,6 @@ class InstancePage extends StatefulWidget {
 
 class _InstancePageState extends State<InstancePage>
     with AutomaticKeepAliveClientMixin {
-  Aria2Instance? _selectedInstance;
   bool _isChecking = false;
 
   void _showFeedback(String message, {Color? backgroundColor}) {
@@ -49,21 +46,18 @@ class _InstancePageState extends State<InstancePage>
     super.build(context);
     final l10n = AppLocalizations.of(context)!;
     return Scaffold(
-      body: Column(
-        children: [
-          DesktopPageHeader(
-            title: l10n.instance,
-            actions: [
-              FilledButton.icon(
-                onPressed: () => _openInstanceDialog(),
-                icon: const Icon(Icons.add, size: 18),
-                label: Text(l10n.addInstanceTooltip),
-              ),
-            ],
+      appBar: AppBar(
+        title: Text(l10n.instance),
+        actions: [
+          IconButton.filled(
+            tooltip: l10n.addInstanceTooltip,
+            onPressed: () => _openInstanceDialog(),
+            icon: const Icon(Icons.add),
           ),
-          Expanded(child: _buildInstanceListView()),
+          const SizedBox(width: 8),
         ],
       ),
+      body: _buildInstanceListView(),
     );
   }
 
@@ -99,16 +93,15 @@ class _InstancePageState extends State<InstancePage>
       );
     }
 
-    return ListView.builder(
-      padding: const EdgeInsets.all(16),
+    return ListView.separated(
+      padding: const EdgeInsets.symmetric(vertical: 8),
       itemCount: instances.length,
+      separatorBuilder: (_, _) => const Divider(height: 1),
       itemBuilder: (context, index) {
         final instance = instances[index];
         return InstanceCard(
           instance: instance,
-          isSelected: _selectedInstance?.id == instance.id,
           isChecking: _isChecking,
-          onSelect: _handleSelectInstance,
           onCheckStatus: _handleCheckStatus,
           onToggleConnection: _handleToggleConnection,
           onEdit: _handleEditInstance,
@@ -118,12 +111,6 @@ class _InstancePageState extends State<InstancePage>
         );
       },
     );
-  }
-
-  void _handleSelectInstance(Aria2Instance instance) {
-    setState(() {
-      _selectedInstance = instance;
-    });
   }
 
   Future<void> _handleCheckStatus(Aria2Instance instance) async {
@@ -210,31 +197,7 @@ class _InstancePageState extends State<InstancePage>
     )) {
       return;
     }
-
-    final instanceManager = Provider.of<InstanceManager>(
-      context,
-      listen: false,
-    );
-    final downloadDataService = Provider.of<DownloadDataService>(
-      context,
-      listen: false,
-    );
-
-    await Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => MultiProvider(
-          providers: [
-            ChangeNotifierProvider<InstanceManager>.value(
-              value: instanceManager,
-            ),
-            ChangeNotifierProvider<DownloadDataService>.value(
-              value: downloadDataService,
-            ),
-          ],
-          child: RemoteInstanceStatusPage(instance: instance),
-        ),
-      ),
-    );
+    await RemoteInstanceMaintenanceDialog.show(context, instance);
   }
 
   Future<void> _handleDeleteInstance(Aria2Instance instance) async {

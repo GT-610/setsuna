@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:provider/provider.dart';
@@ -16,15 +14,13 @@ import '../../services/startup_integration_service.dart';
 import '../../services/update_check_service.dart';
 import '../../utils/logging.dart';
 import '../../widgets/app_card.dart';
-import '../../widgets/desktop_page_header.dart';
 import '../../widgets/section_title.dart';
+import '../../widgets/instant_tab_view.dart';
 import '../../widgets/sized_loading.dart';
 import '../../widgets/synced_tab_controller.dart';
-import '../components/file_category_editor_dialog.dart';
+import '../builtin_instance_settings_page.dart';
 import './components/appearance_dialog.dart';
 import './components/speed_limit_card.dart';
-
-enum _SettingsTab { global, system, about }
 
 class _SettingsSection {
   const _SettingsSection({required this.title, required this.child});
@@ -42,6 +38,8 @@ class SettingsPage extends StatefulWidget {
   State<SettingsPage> createState() => _SettingsPageState();
 }
 
+enum _SettingsTab { general, system, about }
+
 class _SettingsPageState extends State<SettingsPage>
     with
         AutomaticKeepAliveClientMixin,
@@ -49,11 +47,11 @@ class _SettingsPageState extends State<SettingsPage>
         SingleTickerProviderStateMixin {
   String _versionLabel = '';
   bool _isLoading = true;
-  bool _isCheckingForUpdates = false;
   late final TabController _tabController = SyncedTabController(
     length: _SettingsTab.values.length,
     vsync: this,
   );
+  bool _isCheckingForUpdates = false;
 
   @override
   void initState() {
@@ -62,12 +60,6 @@ class _SettingsPageState extends State<SettingsPage>
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _loadSettings();
     });
-  }
-
-  @override
-  void dispose() {
-    _tabController.dispose();
-    super.dispose();
   }
 
   Future<void> _loadSettings() async {
@@ -108,118 +100,125 @@ class _SettingsPageState extends State<SettingsPage>
     final l10n = AppLocalizations.of(context)!;
 
     return Scaffold(
-      body: Column(
+      appBar: AppBar(
+        title: Text(l10n.settings),
+        bottom: TabBar(
+          controller: _tabController,
+          dividerHeight: 0,
+          tabAlignment: TabAlignment.start,
+          isScrollable: true,
+          tabs: _SettingsTab.values
+              .map((tab) => Tab(text: _tabTitle(tab, l10n)))
+              .toList(growable: false),
+        ),
+      ),
+      body: InstantTabView(
+        controller: _tabController,
         children: [
-          DesktopPageHeader(title: l10n.settings),
-          Container(
-            width: double.infinity,
-            decoration: BoxDecoration(
-              color: Theme.of(context).colorScheme.surface,
-              border: Border(
-                bottom: BorderSide(
-                  color: Theme.of(context).colorScheme.outlineVariant,
+          _buildTabView([
+            _buildBehaviorSection(settings, l10n),
+            _buildSpeedSection(settings, l10n),
+            _buildAppearanceSection(settings, l10n),
+            _buildMaintenanceSection(l10n),
+          ]),
+          _buildTabView([
+            _buildDesktopShellSection(settings, l10n),
+            if (ProtocolIntegrationService().isSupported)
+              _buildProtocolSection(settings, l10n),
+            _SettingsSection(
+              title: l10n.instanceSettings,
+              child: ListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(l10n.builtin),
+                subtitle: Text(settings.downloadDir),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const BuiltinInstanceSettingsPage(),
+                  ),
                 ),
               ),
             ),
-            child: TabBar(
-              controller: _tabController,
-              dividerHeight: 0,
-              tabAlignment: TabAlignment.start,
-              isScrollable: true,
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              tabs: _SettingsTab.values
-                  .map((tab) => Tab(text: _tabTitle(tab, l10n)))
-                  .toList(growable: false),
+          ]),
+          _buildTabView([
+            _SettingsSection(
+              title: l10n.about,
+              child: _buildAboutContent(l10n),
             ),
-          ),
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-              child: TabBarView(
-                controller: _tabController,
-                children: [
-                  _buildTabView([
-                    _buildBehaviorSection(settings, l10n),
-                    _buildSpeedSection(settings, l10n),
-                    _buildAppearanceSection(settings, l10n),
-                    _buildMaintenanceSection(l10n),
-                  ]),
-                  _buildTabView([
-                    _buildDesktopShellSection(settings, l10n),
-                    if (ProtocolIntegrationService().isSupported)
-                      _buildProtocolSection(settings, l10n),
-                  ]),
-                  _buildAboutTabView(l10n),
-                ],
-              ),
+            _SettingsSection(
+              title: l10n.diagnostics,
+              child: _buildSettingsGroup([
+                _buildTextCardTile(
+                  title: l10n.checkForUpdates,
+                  trailing: _isCheckingForUpdates
+                      ? SizedLoading.small
+                      : const Icon(Icons.refresh_rounded),
+                  onTap: _isCheckingForUpdates ? null : _checkForUpdates,
+                ),
+                _buildTextCardTile(
+                  title: l10n.viewLogs,
+                  subtitle: Text(l10n.viewLogsTip),
+                  trailing: const Icon(Icons.article_outlined),
+                  onTap: _openLogPage,
+                ),
+              ]),
             ),
-          ),
+          ]),
         ],
       ),
     );
   }
 
-  @override
-  bool get wantKeepAlive => true;
-
   String _tabTitle(_SettingsTab tab, AppLocalizations l10n) {
-    switch (tab) {
-      case _SettingsTab.global:
-        return l10n.globalSettings;
-      case _SettingsTab.system:
-        return l10n.systemIntegration;
-      case _SettingsTab.about:
-        return l10n.about;
-    }
+    return switch (tab) {
+      _SettingsTab.general => l10n.globalSettings,
+      _SettingsTab.system => l10n.systemIntegration,
+      _SettingsTab.about => l10n.about,
+    };
   }
 
   Widget _buildTabView(List<_SettingsSection> sections) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final width = constraints.maxWidth;
-        final columns = width >= 1440
-            ? 3
-            : width >= 900
-            ? 2
-            : 1;
-        const gap = 16.0;
-        final itemWidth = columns == 1
-            ? width
-            : (width - (gap * (columns - 1))) / columns;
-
-        return SingleChildScrollView(
-          padding: const EdgeInsets.only(bottom: 16),
-          child: Wrap(
-            spacing: gap,
-            runSpacing: gap,
-            children: sections
-                .map(
-                  (section) => SizedBox(
-                    width: itemWidth,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [SectionTitle(section.title), section.child],
-                    ),
-                  ),
-                )
-                .toList(),
+    return Align(
+      alignment: Alignment.topCenter,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 760),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: sections.map(_buildSection).toList(growable: false),
           ),
-        );
-      },
+        ),
+      ),
     );
   }
 
-  Widget _buildAboutTabView(AppLocalizations l10n) {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.only(bottom: 16),
-      child: _buildAboutContent(l10n),
+  Widget _buildSection(_SettingsSection section) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [SectionTitle(section.title), section.child],
+      ),
     );
   }
+
+  @override
+  void dispose() {
+    _tabController.dispose();
+    super.dispose();
+  }
+
+  @override
+  bool get wantKeepAlive => true;
 
   Widget _buildSettingsGroup(List<Widget> children) {
     return Column(
       children: [
-        for (final child in children) ...[const SizedBox(height: 4), child],
+        for (var index = 0; index < children.length; index++) ...[
+          if (index > 0) const Divider(height: 1),
+          children[index],
+        ],
       ],
     );
   }
@@ -272,16 +271,6 @@ class _SettingsPageState extends State<SettingsPage>
           subtitle: l10n.shutdownWhenCompleteTip,
           value: settings.shutdownWhenComplete,
           onChanged: (value) => settings.setShutdownWhenComplete(value),
-        ),
-        _buildSwitchTile(
-          title: l10n.fileCategoryRouting,
-          value: settings.fileCategoryRoutingEnabled,
-          onChanged: (value) => settings.setFileCategoryRoutingEnabled(value),
-        ),
-        _buildTextCardTile(
-          title: l10n.fileCategoriesTitle,
-          trailing: const Icon(Icons.chevron_right),
-          onTap: () => showFileCategoryEditorDialog(context, settings),
         ),
         _buildSwitchTile(
           title: l10n.clipboardMonitorEnabled,
@@ -355,13 +344,6 @@ class _SettingsPageState extends State<SettingsPage>
           ),
           onTap: () => _showLanguageDialog(context, settings, l10n),
         ),
-        if (Platform.isWindows || Platform.isLinux || Platform.isMacOS)
-          _buildSwitchTile(
-            title: l10n.hideTitleBar,
-            subtitle: l10n.hideTitleBarTip,
-            value: settings.hideTitleBar,
-            onChanged: (value) => settings.setHideTitleBar(value),
-          ),
       ]),
     );
   }
@@ -429,13 +411,6 @@ class _SettingsPageState extends State<SettingsPage>
               ],
             ),
           ),
-        ),
-        _buildSwitchTile(
-          title: l10n.autoHideWindow,
-          subtitle: l10n.autoHideWindowTip,
-          value: settings.autoHideWindow,
-          enabled: settings.runMode != AppRunMode.hideTray,
-          onChanged: (value) => settings.setAutoHideWindow(value),
         ),
         _buildSwitchTile(
           title: l10n.showTraySpeed,
@@ -512,19 +487,6 @@ class _SettingsPageState extends State<SettingsPage>
     return _SettingsSection(
       title: l10n.maintenance,
       child: _buildSettingsGroup([
-        _buildTextCardTile(
-          title: l10n.checkForUpdates,
-          trailing: _isCheckingForUpdates
-              ? SizedLoading.small
-              : const Icon(Icons.refresh_rounded),
-          onTap: _isCheckingForUpdates ? null : _checkForUpdates,
-        ),
-        _buildTextCardTile(
-          title: l10n.viewLogs,
-          subtitle: Text(l10n.viewLogsTip),
-          trailing: const Icon(Icons.article_outlined),
-          onTap: _openLogPage,
-        ),
         _buildWidgetCardTile(
           title: Text(
             l10n.resetAppSettings,
@@ -543,68 +505,61 @@ class _SettingsPageState extends State<SettingsPage>
   Widget _buildAboutContent(AppLocalizations l10n) {
     final repositoryUrl = Uri.parse(GithubIds.repositoryUrl);
     final issuesUrl = Uri.parse(GithubIds.issuesUrl);
-    return Padding(
-      padding: const EdgeInsets.all(13),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const SizedBox(height: 13),
-          Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxHeight: 47, maxWidth: 47),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(12),
-                child: Image.asset(kAppLogoAssetPath, fit: BoxFit.cover),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SizedBox(height: 13),
+        Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxHeight: 47, maxWidth: 47),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: Image.asset(kAppLogoAssetPath, fit: BoxFit.cover),
+            ),
+          ),
+        ),
+        const SizedBox(height: 13),
+        Text(
+          '$kAppName\n'
+          '${_versionLabel.isEmpty ? l10n.versionLoading : _versionLabel}',
+          textAlign: TextAlign.center,
+          style: const TextStyle(fontSize: 15),
+        ),
+        const SizedBox(height: 13),
+        // Wrap instead of a fixed-height horizontal list: the three actions
+        // then wrap at narrow widths and survive larger text scaling.
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 13),
+          child: Wrap(
+            spacing: 13,
+            runSpacing: 13,
+            children: [
+              _buildAboutActionButton(
+                icon: Icons.code,
+                label: l10n.sourceCode,
+                onTap: () => _launchExternalUri(repositoryUrl),
               ),
-            ),
+              _buildAboutActionButton(
+                icon: Icons.feedback_outlined,
+                label: l10n.reportIssue,
+                onTap: () => _launchExternalUri(issuesUrl),
+              ),
+              _buildAboutActionButton(
+                icon: Icons.article_outlined,
+                label: l10n.license,
+                onTap: () => showLicensePage(context: context),
+              ),
+            ],
           ),
-          const SizedBox(height: 13),
-          Text(
-            '$kAppName\n'
-            '${_versionLabel.isEmpty ? l10n.versionLoading : _versionLabel}',
-            textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 15),
+        ),
+        const SizedBox(height: 13),
+        AppCard(
+          child: Padding(
+            padding: const EdgeInsets.all(13),
+            child: _buildAboutRichText(context, l10n),
           ),
-          const SizedBox(height: 13),
-          SizedBox(
-            height: 77,
-            child: ListView(
-              padding: const EdgeInsets.symmetric(vertical: 13, horizontal: 7),
-              scrollDirection: Axis.horizontal,
-              children:
-                  [
-                    _buildAboutActionButton(
-                      icon: Icons.code,
-                      label: l10n.sourceCode,
-                      onTap: () => _launchExternalUri(repositoryUrl),
-                    ),
-                    _buildAboutActionButton(
-                      icon: Icons.feedback_outlined,
-                      label: l10n.reportIssue,
-                      onTap: () => _launchExternalUri(issuesUrl),
-                    ),
-                    _buildAboutActionButton(
-                      icon: Icons.article_outlined,
-                      label: l10n.license,
-                      onTap: () => showLicensePage(context: context),
-                    ),
-                  ].map((button) {
-                    return Padding(
-                      padding: const EdgeInsets.only(right: 13),
-                      child: button,
-                    );
-                  }).toList(),
-            ),
-          ),
-          const SizedBox(height: 13),
-          AppCard(
-            child: Padding(
-              padding: const EdgeInsets.all(13),
-              child: _buildAboutRichText(context, l10n),
-            ),
-          ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 
@@ -682,25 +637,22 @@ class _SettingsPageState extends State<SettingsPage>
     Widget? trailing,
     VoidCallback? onTap,
   }) {
-    return AppCard(
-      child: ListTile(
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        minVerticalPadding: 0,
-        title: DefaultTextStyle.merge(
-          style: Theme.of(context).textTheme.bodyLarge,
-          child: title,
-        ),
-        subtitle: subtitle == null
-            ? null
-            : DefaultTextStyle.merge(
-                style: TextStyle(
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                ),
-                child: subtitle,
-              ),
-        trailing: trailing,
-        onTap: onTap,
+    return ListTile(
+      contentPadding: EdgeInsets.zero,
+      title: DefaultTextStyle.merge(
+        style: Theme.of(context).textTheme.bodyLarge,
+        child: title,
       ),
+      subtitle: subtitle == null
+          ? null
+          : DefaultTextStyle.merge(
+              style: TextStyle(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+              child: subtitle,
+            ),
+      trailing: trailing,
+      onTap: onTap,
     );
   }
 
@@ -803,29 +755,24 @@ class _SettingsPageState extends State<SettingsPage>
     required Future<void> Function(bool value) onChanged,
     bool enabled = true,
   }) {
-    return AppCard(
-      child: ListTile(
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        minVerticalPadding: 0,
-        title: Text(title),
-        subtitle: subtitle == null
-            ? null
-            : Text(
-                subtitle,
-                style: TextStyle(
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                ),
+    return SwitchListTile(
+      contentPadding: EdgeInsets.zero,
+      title: Text(title),
+      subtitle: subtitle == null
+          ? null
+          : Text(
+              subtitle,
+              style: TextStyle(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
-        trailing: Switch.adaptive(
-          value: value,
-          onChanged: !enabled
-              ? null
-              : (next) => _runSettingAction(
-                  () => onChanged(next),
-                  AppLocalizations.of(context)!.saveSettingsFailed,
-                ),
-        ),
-      ),
+            ),
+      value: value,
+      onChanged: !enabled
+          ? null
+          : (next) => _runSettingAction(
+              () => onChanged(next),
+              AppLocalizations.of(context)!.saveSettingsFailed,
+            ),
     );
   }
 

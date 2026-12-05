@@ -51,7 +51,10 @@ PY
 
 mkdir -p "$destination"
 download_path="$destination/$asset_file"
-executable_path="$destination/aria2c"
+case "$target" in
+  windows-*) executable_path="$destination/aria2c.exe" ;;
+  *) executable_path="$destination/aria2c" ;;
+esac
 license_path="$destination/aria2-next.COPYING"
 
 curl --fail --location --retry 3 \

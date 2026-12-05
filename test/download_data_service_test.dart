@@ -624,4 +624,131 @@ void main() {
       expect(service.taskSummary.speed, 10);
     },
   );
+  test('a failed status group keeps the previous snapshot instead of '
+      'publishing a partial task list', () async {
+    var failWaiting = false;
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    addTearDown(() => server.close(force: true));
+    server.listen((request) async {
+      final body = await utf8.decoder.bind(request).join();
+      final decoded = jsonDecode(body) as Map<String, dynamic>;
+      request.response.headers.contentType = ContentType.json;
+      request.response.write(
+        jsonEncode(<String, dynamic>{
+          'jsonrpc': '2.0',
+          'id': decoded['id'],
+          'result': <Object>[
+            <Object>[
+              <Object>[
+                <String, String>{
+                  'gid': failWaiting ? 'partial-1' : 'active-1',
+                  'status': 'active',
+                  'totalLength': '10',
+                  'completedLength': '1',
+                  'downloadSpeed': '1',
+                  'uploadSpeed': '0',
+                },
+              ],
+            ],
+            if (failWaiting)
+              <String, Object>{'code': 1, 'message': 'busy'}
+            else
+              <Object>[<Object>[]],
+            <Object>[<Object>[]],
+            <String, String>{
+              'downloadSpeed': '1',
+              'uploadSpeed': '0',
+              'numActive': '1',
+              'numWaiting': '0',
+              'numStopped': '0',
+            },
+          ],
+        }),
+      );
+      await request.response.close();
+    });
+
+    final instance = Aria2Instance(
+      id: 'partial',
+      name: 'Partial',
+      type: InstanceType.remote,
+      protocol: 'http',
+      host: InternetAddress.loopbackIPv4.address,
+      port: server.port,
+      status: ConnectionStatus.connected,
+    );
+    final service = DownloadDataService();
+    addTearDown(service.dispose);
+
+    await service.refreshTasks(<Aria2Instance>[instance]);
+    expect(service.tasks.single.id, 'active-1');
+    expect(service.instanceStates['partial']?.isStale, isFalse);
+
+    failWaiting = true;
+    await service.refreshTasks(<Aria2Instance>[instance]);
+
+    // The failed group aborts the refresh, so the previous snapshot is kept
+    // and the instance is reported as stale instead of showing partial data.
+    expect(service.tasks.single.id, 'active-1');
+    expect(service.instanceStates['partial']?.isStale, isTrue);
+  });
+
+  _backgroundPollingTests();
+}
+
+void _backgroundPollingTests() {
+  test('hidden idle windows poll at the background cadence', () {
+    final service = DownloadDataService();
+    addTearDown(service.dispose);
+    final start = DateTime(2026, 12, 4, 12);
+
+    service.setWindowVisible(false);
+    expect(service.takeRefreshSlot(start, hasActiveDownloads: false), isTrue);
+    expect(
+      service.takeRefreshSlot(
+        start.add(const Duration(seconds: 1)),
+        hasActiveDownloads: false,
+      ),
+      isFalse,
+    );
+    expect(
+      service.takeRefreshSlot(
+        start.add(const Duration(seconds: 2)),
+        hasActiveDownloads: false,
+      ),
+      isFalse,
+    );
+    expect(
+      service.takeRefreshSlot(
+        start.add(DownloadDataService.backgroundRefreshInterval),
+        hasActiveDownloads: false,
+      ),
+      isTrue,
+    );
+
+    // An active download restores the foreground cadence immediately.
+    expect(
+      service.takeRefreshSlot(
+        start.add(
+          DownloadDataService.backgroundRefreshInterval +
+              const Duration(seconds: 1),
+        ),
+        hasActiveDownloads: true,
+      ),
+      isTrue,
+    );
+
+    // Showing the window also resets the slot.
+    service.setWindowVisible(true);
+    expect(
+      service.takeRefreshSlot(
+        start.add(
+          DownloadDataService.backgroundRefreshInterval +
+              const Duration(seconds: 2),
+        ),
+        hasActiveDownloads: false,
+      ),
+      isTrue,
+    );
+  });
 }

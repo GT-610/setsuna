@@ -346,16 +346,16 @@ class WindowManagerService with Loggable {
 
   WindowManagerService._internal();
 
-  Future<void> initialize({bool hideTitleBar = false}) async {
+  Future<void> initialize() async {
     await windowManager.ensureInitialized();
 
     final windowOptions = WindowOptions(
       size: Size(1200, 800),
-      minimumSize: Size(800, 600),
+      minimumSize: Size(900, 600),
       center: true,
-      backgroundColor: Color(0x00000000),
+      backgroundColor: Color(0xFFFAFAF9),
       skipTaskbar: false,
-      titleBarStyle: hideTitleBar ? TitleBarStyle.hidden : TitleBarStyle.normal,
+      titleBarStyle: TitleBarStyle.normal,
       title: kAppName,
     );
 
@@ -371,11 +371,5 @@ class WindowManagerService with Loggable {
     await windowManager.setPreventClose(true);
     await windowManager.show();
     await windowManager.focus();
-  }
-
-  Future<void> setHideTitleBar(bool hideTitleBar) async {
-    await windowManager.setTitleBarStyle(
-      hideTitleBar ? TitleBarStyle.hidden : TitleBarStyle.normal,
-    );
   }
 }

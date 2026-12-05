@@ -6,7 +6,6 @@ import '../../../models/settings.dart';
 import '../../../services/builtin_instance_service.dart';
 import '../../../utils/logging.dart';
 import '../../../utils/speed_schedule.dart';
-import '../../../widgets/app_card.dart';
 import '../../components/quick_speed_limit_dialog.dart';
 
 final _logger = taggedLogger('SpeedLimitCard');
@@ -42,17 +41,15 @@ class SpeedLimitCard extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     return Column(
       children: [
-        AppCard(
-          child: ListTile(
-            title: Text(l10n.speedLimitEnabledTitle),
-            subtitle: Text(l10n.speedLimitEnabledTip),
-            trailing: Switch.adaptive(
-              value: settings.speedLimitEnabled,
-              onChanged: (value) =>
-                  _update(context, () => settings.setSpeedLimitEnabled(value)),
-            ),
-          ),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: Text(l10n.speedLimitEnabledTitle),
+          subtitle: Text(l10n.speedLimitEnabledTip),
+          value: settings.speedLimitEnabled,
+          onChanged: (value) =>
+              _update(context, () => settings.setSpeedLimitEnabled(value)),
         ),
+        const Divider(height: 1),
         _limitTile(
           context,
           title: l10n.maxOverallUploadSpeed,
@@ -81,95 +78,93 @@ class SpeedLimitCard extends StatelessWidget {
     final enabledColor = settings.speedLimitEnabled
         ? theme.colorScheme.onSurfaceVariant
         : theme.colorScheme.onSurface.withValues(alpha: 0.38);
-    return AppCard(
-      child: ListTile(
-        enabled: settings.speedLimitEnabled,
-        title: Text(title),
-        trailing: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              value <= 0 ? l10n.unlimited : '$value KB/s',
-              style: TextStyle(color: enabledColor),
-            ),
-            const Icon(Icons.chevron_right),
-          ],
-        ),
-        onTap: onEdit,
+    return ListTile(
+      contentPadding: EdgeInsets.zero,
+      enabled: settings.speedLimitEnabled,
+      title: Text(title),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            value <= 0 ? l10n.unlimited : '$value KB/s',
+            style: TextStyle(color: enabledColor),
+          ),
+          const Icon(Icons.chevron_right),
+        ],
       ),
+      onTap: onEdit,
     );
   }
 
   Widget _scheduleCard(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    return AppCard(
-      child: Column(
-        children: [
-          ListTile(
-            enabled: settings.speedLimitEnabled,
-            title: Text(l10n.speedScheduleTitle),
-            subtitle: settings.speedScheduleEnabled
-                ? Text(
-                    '${formatMinutesAsHm(settings.speedScheduleStartMinutes)}'
-                    ' - '
-                    '${formatMinutesAsHm(settings.speedScheduleEndMinutes)}',
+    return Column(
+      children: [
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          enabled: settings.speedLimitEnabled,
+          title: Text(l10n.speedScheduleTitle),
+          subtitle: settings.speedScheduleEnabled
+              ? Text(
+                  '${formatMinutesAsHm(settings.speedScheduleStartMinutes)}'
+                  ' - '
+                  '${formatMinutesAsHm(settings.speedScheduleEndMinutes)}',
+                )
+              : null,
+          trailing: Switch.adaptive(
+            value: settings.speedScheduleEnabled,
+            onChanged: settings.speedLimitEnabled
+                ? (value) => _update(
+                    context,
+                    () => settings.setSpeedSchedule(enabled: value),
                   )
                 : null,
-            trailing: Switch.adaptive(
-              value: settings.speedScheduleEnabled,
-              onChanged: settings.speedLimitEnabled
-                  ? (value) => _update(
-                      context,
-                      () => settings.setSpeedSchedule(enabled: value),
-                    )
-                  : null,
+          ),
+        ),
+        if (settings.speedLimitEnabled && settings.speedScheduleEnabled)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    for (var day = 0; day < 7; day++)
+                      FilterChip(
+                        label: Text(_dayLabel(context, day)),
+                        selected:
+                            ((settings.speedScheduleDays >> day) & 1) == 1,
+                        onSelected: (selected) {
+                          var days = settings.speedScheduleDays;
+                          days = selected
+                              ? days | (1 << day)
+                              : days & ~(1 << day);
+                          _update(
+                            context,
+                            () => settings.setSpeedSchedule(days: days),
+                          );
+                        },
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Text(l10n.speedScheduleFrom),
+                    const SizedBox(width: 8),
+                    Expanded(child: _scheduleDropdown(context, true)),
+                    const SizedBox(width: 16),
+                    Text(l10n.speedScheduleTo),
+                    const SizedBox(width: 8),
+                    Expanded(child: _scheduleDropdown(context, false)),
+                  ],
+                ),
+              ],
             ),
           ),
-          if (settings.speedLimitEnabled && settings.speedScheduleEnabled)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Wrap(
-                    spacing: 6,
-                    runSpacing: 6,
-                    children: [
-                      for (var day = 0; day < 7; day++)
-                        FilterChip(
-                          label: Text(_dayLabel(context, day)),
-                          selected:
-                              ((settings.speedScheduleDays >> day) & 1) == 1,
-                          onSelected: (selected) {
-                            var days = settings.speedScheduleDays;
-                            days = selected
-                                ? days | (1 << day)
-                                : days & ~(1 << day);
-                            _update(
-                              context,
-                              () => settings.setSpeedSchedule(days: days),
-                            );
-                          },
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      Text(l10n.speedScheduleFrom),
-                      const SizedBox(width: 8),
-                      Expanded(child: _scheduleDropdown(context, true)),
-                      const SizedBox(width: 16),
-                      Text(l10n.speedScheduleTo),
-                      const SizedBox(width: 8),
-                      Expanded(child: _scheduleDropdown(context, false)),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-        ],
-      ),
+      ],
     );
   }
 
