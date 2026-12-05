@@ -299,9 +299,11 @@ class EngineOptions {
     if (dhtListenPort.trim().isEmpty) {
       return EngineOptionsValidationError.dhtListenPortRequired;
     }
-    if (!isValidPortSpec(dhtListenPort, min: minDhtPort) ||
-        (!allowDhtPortRange && !isSinglePort(dhtListenPort))) {
+    if (!isValidPortSpec(dhtListenPort, min: minDhtPort)) {
       return EngineOptionsValidationError.dhtListenPortInvalid;
+    }
+    if (!allowDhtPortRange && !isSinglePort(dhtListenPort)) {
+      return EngineOptionsValidationError.dhtListenPortRangeNotSupported;
     }
     return null;
   }
@@ -437,4 +439,5 @@ enum EngineOptionsValidationError {
   btListenPortInvalid,
   dhtListenPortRequired,
   dhtListenPortInvalid,
+  dhtListenPortRangeNotSupported,
 }

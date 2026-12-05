@@ -565,6 +565,8 @@ String engineOptionValidationMessage(
       l10n.engineSettingsDhtPortRequired,
     EngineOptionsValidationError.dhtListenPortInvalid =>
       l10n.engineSettingsDhtPortInvalid,
+    EngineOptionsValidationError.dhtListenPortRangeNotSupported =>
+      l10n.engineSettingsDhtPortSingleInvalid,
   };
 }
 

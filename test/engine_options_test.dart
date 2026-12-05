@@ -145,7 +145,7 @@ void main() {
           downloadDir: '/d',
           dhtListenPort: '6881-6999',
         ).validate(allowDhtPortRange: false),
-        EngineOptionsValidationError.dhtListenPortInvalid,
+        EngineOptionsValidationError.dhtListenPortRangeNotSupported,
       );
       // The built-in loader stores DHT ports 1024-65535, so validation has to
       // reject lower ports instead of silently resetting them on next launch.

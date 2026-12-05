@@ -452,8 +452,11 @@ class AppLocalizationsZh extends AppLocalizations {
   String get engineSettingsDhtPortRequired => 'DHT 监听端口不能为空';
 
   @override
-  String get engineSettingsDhtPortInvalid =>
-      'DHT 监听端口需在 1024 到 65535 之间，可填范围或逗号分隔列表';
+  String get engineSettingsDhtPortSingleInvalid =>
+      'DHT 监听端口需为 1024 到 65535 之间的单个端口';
+
+  @override
+  String get engineSettingsDhtPortInvalid => 'DHT 监听端口需在 1024 到 65535 之间';
 
   @override
   String get remoteSettingsNoChanges => '没有需要保存的远程 aria2 设置改动';

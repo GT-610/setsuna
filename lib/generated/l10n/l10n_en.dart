@@ -474,8 +474,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get engineSettingsDhtPortRequired => 'DHT listen port cannot be empty';
 
   @override
+  String get engineSettingsDhtPortSingleInvalid =>
+      'DHT listen port must be a single port between 1024 and 65535';
+
+  @override
   String get engineSettingsDhtPortInvalid =>
-      'DHT listen port must be between 1024 and 65535; ranges and comma-separated lists are allowed';
+      'DHT listen port must be between 1024 and 65535';
 
   @override
   String get remoteSettingsNoChanges =>
