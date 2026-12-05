@@ -274,7 +274,12 @@ class EngineOptions {
   }
 
   /// Returns the first invalid field, or null when the draft is saveable.
-  EngineOptionsValidationError? validate() {
+  ///
+  /// aria2 accepts a DHT port range or a comma-separated list, and its
+  /// documented default is `6881-6999`. Remote engines keep whatever they
+  /// report, so ranges are accepted there; the built-in engine passes
+  /// [allowDhtPortRange] false because its settings store a single integer.
+  EngineOptionsValidationError? validate({bool allowDhtPortRange = true}) {
     if (downloadDir.trim().isEmpty) {
       return EngineOptionsValidationError.downloadDirRequired;
     }
@@ -290,7 +295,8 @@ class EngineOptions {
     if (dhtListenPort.trim().isEmpty) {
       return EngineOptionsValidationError.dhtListenPortRequired;
     }
-    if (!isValidPortSpec(dhtListenPort) || !isSinglePort(dhtListenPort)) {
+    if (!isValidPortSpec(dhtListenPort) ||
+        (!allowDhtPortRange && !isSinglePort(dhtListenPort))) {
       return EngineOptionsValidationError.dhtListenPortInvalid;
     }
     return null;
@@ -324,31 +330,35 @@ class EngineOptions {
     return parsed;
   }
 
-  /// Accepts either a single port or an aria2 port range such as `6881-6999`.
+  /// Accepts aria2 port specifications: `6881`, `6881-6999`, or a
+  /// comma-separated list such as `6881,6882`.
   static bool isValidPortSpec(String raw) {
     final value = raw.trim();
     if (value.isEmpty) {
       return false;
     }
-    final parts = value.split('-');
-    if (parts.length > 2) {
-      return false;
-    }
-    final numbers = <int>[];
-    for (final part in parts) {
-      final port = int.tryParse(part.trim());
-      if (port == null || port < minPort || port > maxPort) {
+    for (final entry in value.split(',')) {
+      final parts = entry.trim().split('-');
+      if (parts.length > 2) {
         return false;
       }
-      numbers.add(port);
-    }
-    if (numbers.length == 2 && numbers.first > numbers.last) {
-      return false;
+      final numbers = <int>[];
+      for (final part in parts) {
+        final port = int.tryParse(part.trim());
+        if (port == null || port < minPort || port > maxPort) {
+          return false;
+        }
+        numbers.add(port);
+      }
+      if (numbers.length == 2 && numbers.first > numbers.last) {
+        return false;
+      }
     }
     return true;
   }
 
-  static bool isSinglePort(String raw) => !raw.contains('-');
+  static bool isSinglePort(String raw) =>
+      !raw.contains('-') && !raw.contains(',');
 
   /// Parses an aria2 speed limit (`0`, `1024K`, `2M`, or raw bytes) to KiB/s.
   static int parseSpeedLimitToKbps(String? raw) {

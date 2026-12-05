@@ -32,6 +32,8 @@ class DownloadPage extends StatefulWidget {
   State<DownloadPage> createState() => DownloadPageState();
 }
 
+const String _allInstancesSentinel = '__all_instances__';
+
 class DownloadPageState extends State<DownloadPage>
     with AutomaticKeepAliveClientMixin, Loggable {
   static const Duration _indeterminateRefreshDelay = Duration(
@@ -837,16 +839,20 @@ class DownloadPageState extends State<DownloadPage>
               ),
               const Spacer(),
               if (instanceIds.length > 1)
-                PopupMenuButton<String?>(
+                PopupMenuButton<String>(
                   tooltip: l10n.instance,
-                  onSelected: _handleInstanceSelected,
+                  // null would be read as "dismissed"; use a sentinel for
+                  // "all instances" and translate it in the handler.
+                  onSelected: (value) => _handleInstanceSelected(
+                    value == _allInstancesSentinel ? null : value,
+                  ),
                   itemBuilder: (context) => [
-                    PopupMenuItem<String?>(
-                      value: null,
+                    PopupMenuItem<String>(
+                      value: _allInstancesSentinel,
                       child: Text(l10n.allInstances),
                     ),
                     for (final id in instanceIds)
-                      PopupMenuItem<String?>(
+                      PopupMenuItem<String>(
                         value: id,
                         child: Text(_instanceNames[id] ?? id),
                       ),

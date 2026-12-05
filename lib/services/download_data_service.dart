@@ -283,11 +283,14 @@ class DownloadDataService extends ChangeNotifier with Loggable {
 
   @visibleForTesting
   bool takeRefreshSlot(DateTime now, {required bool hasActiveDownloads}) {
-    final interval = !_windowVisible && !hasActiveDownloads
-        ? backgroundRefreshInterval
-        : Duration(milliseconds: _refreshInterval);
+    // Foreground refreshes must run on every timer callback: the timer can
+    // fire a few milliseconds early, and gating on wall time made progress and
+    // speeds update every other second. Only the hidden-idle case throttles.
+    final throttled = !_windowVisible && !hasActiveDownloads;
     final last = _lastRefreshSlotAt;
-    if (last != null && now.difference(last) < interval) {
+    if (throttled &&
+        last != null &&
+        now.difference(last) < backgroundRefreshInterval) {
       return false;
     }
     _lastRefreshSlotAt = now;

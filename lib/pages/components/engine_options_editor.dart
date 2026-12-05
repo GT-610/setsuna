@@ -102,7 +102,10 @@ class _EngineOptionsEditorState extends State<EngineOptionsEditor> {
     super.dispose();
   }
 
+  bool _syncingControllers = false;
+
   void _syncControllers(EngineOptions options) {
+    _syncingControllers = true;
     _setText(_downloadDirController, options.downloadDir);
     _setText(_seedRatioController, options.seedRatio);
     _setText(_btListenPortController, options.btListenPort);
@@ -112,6 +115,7 @@ class _EngineOptionsEditorState extends State<EngineOptionsEditor> {
     _setText(_allProxyController, options.allProxy);
     _setText(_noProxyController, options.noProxy);
     _setText(_userAgentController, options.userAgent);
+    _syncingControllers = false;
   }
 
   void _setText(TextEditingController controller, String value) {
@@ -125,7 +129,7 @@ class _EngineOptionsEditorState extends State<EngineOptionsEditor> {
   }
 
   void _handleTextChanged() {
-    if (!mounted) {
+    if (!mounted || _syncingControllers) {
       return;
     }
     _emit(_readTextFields(_value));
@@ -590,6 +594,43 @@ class _EngineNumberFieldState extends State<_EngineNumberField> {
     text: widget.value.toString(),
   );
   final FocusNode _focusNode = FocusNode();
+  bool _invalid = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _focusNode.addListener(_handleFocusChanged);
+  }
+
+  /// Leaves the field showing the value the draft actually holds: out-of-range
+  /// text is reverted, in-range text that was never emitted (for example when
+  /// the user typed and immediately left) is committed.
+  void _handleFocusChanged() {
+    if (_focusNode.hasFocus) {
+      return;
+    }
+    final parsed = int.tryParse(_controller.text.trim());
+    if (parsed == null || parsed < widget.min || parsed > widget.max) {
+      _setText(widget.value.toString());
+      if (_invalid) {
+        setState(() => _invalid = false);
+      }
+      return;
+    }
+    if (parsed != widget.value) {
+      widget.onChanged(parsed);
+    }
+    if (_invalid) {
+      setState(() => _invalid = false);
+    }
+  }
+
+  void _setText(String text) {
+    _controller.value = TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(offset: text.length),
+    );
+  }
 
   @override
   void didUpdateWidget(covariant _EngineNumberField oldWidget) {
@@ -612,7 +653,12 @@ class _EngineNumberFieldState extends State<_EngineNumberField> {
 
   void _handleChanged(String raw) {
     final parsed = int.tryParse(raw.trim());
-    if (parsed == null || parsed < widget.min || parsed > widget.max) {
+    final invalid =
+        parsed == null || parsed < widget.min || parsed > widget.max;
+    if (invalid != _invalid) {
+      setState(() => _invalid = invalid);
+    }
+    if (invalid) {
       return;
     }
     widget.onChanged(parsed);
@@ -626,9 +672,11 @@ class _EngineNumberFieldState extends State<_EngineNumberField> {
       enabled: widget.enabled,
       textAlign: TextAlign.end,
       keyboardType: TextInputType.number,
-      decoration: const InputDecoration(
+      decoration: InputDecoration(
         isDense: true,
-        border: OutlineInputBorder(),
+        border: const OutlineInputBorder(),
+        errorText: _invalid ? '' : null,
+        errorStyle: const TextStyle(fontSize: 0, height: 0),
       ),
       onChanged: _handleChanged,
     );

@@ -477,6 +477,13 @@ class _AddTaskDialogState extends State<AddTaskDialog> with Loggable {
           decoration: InputDecoration(
             labelText: l10n.urlOrMagnetLink,
             hintText: l10n.enterOneOrMoreLinks,
+            // A selected torrent/metalink wins over the text field; say so
+            // before submission instead of dropping the pasted link silently.
+            helperText:
+                (selectedTorrentFilePath != null ||
+                    selectedMetalinkFilePath != null)
+                ? l10n.fileSourceTakesPrecedence
+                : null,
           ),
         ),
         const SizedBox(height: 8),

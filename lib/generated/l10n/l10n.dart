@@ -1592,6 +1592,12 @@ abstract class AppLocalizations {
   /// **'Enter one or more links'**
   String get enterOneOrMoreLinks;
 
+  /// No description provided for @fileSourceTakesPrecedence.
+  ///
+  /// In en, this message translates to:
+  /// **'The selected file is added; the link above is ignored.'**
+  String get fileSourceTakesPrecedence;
+
   /// No description provided for @pasteFromClipboard.
   ///
   /// In en, this message translates to:

@@ -29,6 +29,16 @@ class TaskUtils {
     DownloadTask task,
   ) async {
     final l10n = AppLocalizations.of(context)!;
+    if (!task.isLocal) {
+      // A remote task's path lives on the remote host; opening it here would
+      // open an unrelated local file that happens to share the path.
+      if (context.mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(l10n.cannotOpenDownloadedFile)));
+      }
+      return;
+    }
     final path = _resolveDownloadedFilePath(task);
     if (path == null) {
       if (context.mounted) {
@@ -44,9 +54,10 @@ class TaskUtils {
         await Process.run('explorer.exe', [path]);
       } else {
         final uri = Uri.file(path);
-        if (await canLaunchUrl(uri)) {
-          await launchUrl(uri, mode: LaunchMode.externalApplication);
-        } else if (context.mounted) {
+        final launched =
+            await canLaunchUrl(uri) &&
+            await launchUrl(uri, mode: LaunchMode.externalApplication);
+        if (!launched && context.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(content: Text(l10n.cannotOpenDownloadedFile)),
           );

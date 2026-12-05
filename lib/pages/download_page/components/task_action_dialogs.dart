@@ -121,27 +121,29 @@ class TaskActionDialogs {
 
     var deleteDownloadedFiles = false;
     if (actionType == TaskActionType.delete) {
-      final confirmed = await showDialog<bool>(
-        context: context,
-        builder: (dialogContext) => AlertDialog(
-          title: Text(l10n.deleteTasks),
-          content: Text(l10n.confirmRemoveSelectedTasks),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext, false),
-              child: Text(l10n.cancel),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(dialogContext, true),
-              child: Text(l10n.removeTask),
-            ),
-          ],
-        ),
-      );
-      if (confirmed != true || !context.mounted) {
-        return;
-      }
+      // With the preference enabled the user asked not to be prompted; the
+      // batch then removes task records only.
       if (!settings.skipDeleteConfirm) {
+        final confirmed = await showDialog<bool>(
+          context: context,
+          builder: (dialogContext) => AlertDialog(
+            title: Text(l10n.deleteTasks),
+            content: Text(l10n.confirmRemoveSelectedTasks),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext, false),
+                child: Text(l10n.cancel),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(dialogContext, true),
+                child: Text(l10n.removeTask),
+              ),
+            ],
+          ),
+        );
+        if (confirmed != true || !context.mounted) {
+          return;
+        }
         final choice = await DownloadTaskService.promptDeleteDownloadedFiles(
           context,
           actionableAllTasks,

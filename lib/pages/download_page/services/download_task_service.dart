@@ -276,7 +276,19 @@ class DownloadTaskService with Loggable {
     final l10n = AppLocalizations.of(context)!;
     try {
       var shouldDeleteFiles = deleteDownloadedFiles;
-      if (shouldDeleteFiles && task.isLocal) {
+      if (task.isLocal && !shouldDeleteFiles) {
+        // Plain removal: honour the "skip delete confirmation" preference and
+        // otherwise ask whether the downloaded files should go too, so a
+        // single click cannot silently destroy data.
+        final settings = Provider.of<Settings>(context, listen: false);
+        if (!settings.skipDeleteConfirm) {
+          final choice = await promptDeleteDownloadedFiles(context, [task]);
+          if (choice == null) {
+            return;
+          }
+          shouldDeleteFiles = choice;
+        }
+      } else if (shouldDeleteFiles && task.isLocal) {
         final choice = await promptDeleteDownloadedFiles(context, [task]);
         if (choice == null) {
           return;

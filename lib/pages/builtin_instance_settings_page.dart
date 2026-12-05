@@ -228,7 +228,7 @@ class _BuiltinInstanceSettingsPageState
               return;
             }
             setState(() {
-              _rpcListenPort = parsed.clamp(1024, 65535);
+              _rpcListenPort = parsed;
             });
           },
         ),
@@ -385,10 +385,16 @@ class _BuiltinInstanceSettingsPageState
 
   BuiltinInstanceApplyMode _effectiveApplyMode(Settings settings) {
     final draftMode = _draftApplyMode(settings);
-    if (draftMode != BuiltinInstanceApplyMode.none) {
-      return draftMode;
+    final pendingMode = BuiltinInstanceService().pendingApplyMode;
+    if (draftMode == BuiltinInstanceApplyMode.restartRequired ||
+        pendingMode == BuiltinInstanceApplyMode.restartRequired) {
+      return BuiltinInstanceApplyMode.restartRequired;
     }
-    return BuiltinInstanceService().pendingApplyMode;
+    if (draftMode == BuiltinInstanceApplyMode.liveApply ||
+        pendingMode == BuiltinInstanceApplyMode.liveApply) {
+      return BuiltinInstanceApplyMode.liveApply;
+    }
+    return BuiltinInstanceApplyMode.none;
   }
 
   Widget _buildApplyHintCard(Settings settings) {
@@ -408,7 +414,7 @@ class _BuiltinInstanceSettingsPageState
   }
 
   String? _validationMessage(AppLocalizations l10n) {
-    final optionsError = _options.validate();
+    final optionsError = _options.validate(allowDhtPortRange: false);
     if (optionsError != null) {
       return engineOptionValidationMessage(l10n, optionsError);
     }
@@ -454,12 +460,12 @@ class _BuiltinInstanceSettingsPageState
     );
   }
 
-  Future<void> _saveSettings(Settings settings) async {
+  Future<bool> _saveSettings(Settings settings) async {
     final l10n = AppLocalizations.of(context)!;
     final error = _validationMessage(l10n);
     if (error != null) {
       _showSettingsSnackBar(error, backgroundColor: Colors.red);
-      return;
+      return false;
     }
 
     final applyMode = _draftApplyMode(settings);
@@ -478,6 +484,7 @@ class _BuiltinInstanceSettingsPageState
         _isSaving = false;
       });
       _showSettingsSnackBar(l10n.settingsSaved);
+      return true;
     } catch (e, stackTrace) {
       _logger.e(
         'Failed to save built-in instance settings',
@@ -492,15 +499,16 @@ class _BuiltinInstanceSettingsPageState
         backgroundColor: Colors.red,
         duration: const Duration(seconds: 3),
       );
+      return false;
     }
   }
 
-  Future<void> _saveAndApplySettings(Settings settings) async {
+  Future<bool> _saveAndApplySettings(Settings settings) async {
     final l10n = AppLocalizations.of(context)!;
     final error = _validationMessage(l10n);
     if (error != null) {
       _showSettingsSnackBar(error, backgroundColor: Colors.red);
-      return;
+      return false;
     }
 
     final applyMode = _effectiveApplyMode(settings);
@@ -527,7 +535,7 @@ class _BuiltinInstanceSettingsPageState
           backgroundColor: Colors.red,
           duration: const Duration(seconds: 3),
         );
-        return;
+        return false;
       }
     }
 
@@ -535,6 +543,7 @@ class _BuiltinInstanceSettingsPageState
       applyMode: applyMode,
       successMessage: l10n.settingsSavedAppliedSuccess,
     );
+    return true;
   }
 
   Future<void> _applySavedSettings(Settings settings) async {
@@ -729,7 +738,9 @@ class _BuiltinInstanceSettingsPageState
       return;
     }
 
-    final wasConnected = builtinInstance.status == ConnectionStatus.connected;
+    final wasConnected =
+        builtinInstance.status == ConnectionStatus.connected ||
+        builtinInstance.status == ConnectionStatus.reconnecting;
 
     setState(() {
       _isResettingSession = true;
@@ -851,8 +862,8 @@ class _BuiltinInstanceSettingsPageState
           TextButton(
             onPressed: () async {
               Navigator.pop(dialogContext);
-              await _saveAndApplySettings(settings);
-              if (mounted) {
+              final saved = await _saveAndApplySettings(settings);
+              if (saved && mounted) {
                 Navigator.pop(this.context);
               }
             },
@@ -861,8 +872,8 @@ class _BuiltinInstanceSettingsPageState
           TextButton(
             onPressed: () async {
               Navigator.pop(dialogContext);
-              await _saveSettings(settings);
-              if (mounted) {
+              final saved = await _saveSettings(settings);
+              if (saved && mounted) {
                 Navigator.pop(this.context);
               }
             },

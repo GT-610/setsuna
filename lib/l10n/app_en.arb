@@ -294,6 +294,7 @@
   "addTaskDialogTitle": "Add task",
   "urlOrMagnetLink": "URL or magnet link",
   "enterOneOrMoreLinks": "Enter one or more links",
+  "fileSourceTakesPrecedence": "The selected file is added; the link above is ignored.",
   "pasteFromClipboard": "Paste from clipboard",
   "selectTorrentFile": "Select torrent file",
   "selectMetalinkFile": "Select metalink file",

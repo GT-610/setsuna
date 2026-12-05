@@ -799,6 +799,10 @@ class BuiltinInstanceService with Loggable {
   }
 
   void dispose() {
+    // A start can still be resolving a port or probing capabilities without
+    // having spawned a process yet; invalidate it so it cannot launch after
+    // this service is gone.
+    _startupGeneration++;
     if (isRunning()) {
       unawaited(stopInstance());
     } else {

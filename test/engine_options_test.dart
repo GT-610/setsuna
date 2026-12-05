@@ -112,11 +112,27 @@ void main() {
         const EngineOptions(downloadDir: '/d', dhtListenPort: '').validate(),
         EngineOptionsValidationError.dhtListenPortRequired,
       );
+      // Remote engines keep aria2's own specification (documented default is
+      // a range); only the built-in engine requires a single port.
       expect(
         const EngineOptions(
           downloadDir: '/d',
           dhtListenPort: '6881-6999',
         ).validate(),
+        isNull,
+      );
+      expect(
+        const EngineOptions(
+          downloadDir: '/d',
+          dhtListenPort: '26701,26702',
+        ).validate(),
+        isNull,
+      );
+      expect(
+        const EngineOptions(
+          downloadDir: '/d',
+          dhtListenPort: '6881-6999',
+        ).validate(allowDhtPortRange: false),
         EngineOptionsValidationError.dhtListenPortInvalid,
       );
       // A BT port range is a valid single field value.

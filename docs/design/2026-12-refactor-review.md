@@ -46,14 +46,17 @@ Setsuna 现在的实际形态是「AriaNg 的任务管理台 + Motrix 的外壳 
 - 本地引擎后台启动。下载页空态、底部状态栏和实例条目显示引擎状态，缺失或启动失败时可查看原因并原地重试。
 - 已裁剪文件分类、Tracker 自动同步和失焦自动隐藏。
 
-待办：
+仍未完成：
 
-- 功能裁剪（Batch 5）：UPnP UI、远程状态维护入口、文案与 README。
-- 稳定性与发布验收（Batch 6）：后台轮询、RPC 批量请求校验、Windows/macOS 发布回归。
+- Windows 发布构建与 Windows 11 全流程回归（需 Windows 环境）。
+- 1000 条任务的实际帧率测量；目前只有懒加载测试。
+- l10n 现为 466 条，未到「350 左右」的目标；继续压缩需要再砍功能。
 
 ---
 
 ## 一、现状证据
+
+> 本节所有代码链接固定在基线提交 `1347a5f`（v1.1.0），因为描述的是重构前的状态；其中部分文件已在本分支删除。
 
 ### 1.1 信息架构：两套左栏和一组伪分类
 
@@ -61,12 +64,12 @@ Setsuna 现在的实际形态是「AriaNg 的任务管理台 + Motrix 的外壳 
 
 ![当前下载页](assets/current-download-page.png)
 
-- 图标导航栏只显示当前项的标签，其余只有图标（[app.dart:1012](../../lib/app.dart#L1012-L1048)）。
-- 筛选栏是 190px 的树形列表，包含「全部任务 / 按状态 3 项 / 按类型 2 项 / 按实例 N 项」（[filter_selector.dart:33](../../lib/pages/download_page/components/filter_selector.dart#L33-L114)）。
+- 图标导航栏只显示当前项的标签，其余只有图标（[app.dart:1012](https://github.com/GT-610/setsuna/blob/1347a5f/lib/app.dart#L1012-L1048)）。
+- 筛选栏是 190px 的树形列表，包含「全部任务 / 按状态 3 项 / 按类型 2 项 / 按实例 N 项」（[filter_selector.dart:33](https://github.com/GT-610/setsuna/blob/1347a5f/lib/pages/download_page/components/filter_selector.dart#L33-L114)）。
 
-更根本的问题是分类模型。`CategoryType {all, byStatus, byType, byInstance}` 与 `FilterOption` 把三个正交维度塞进同一个单选状态（[enums.dart:6](../../lib/pages/download_page/enums.dart#L6-L10)）。切到「内建」会把筛选重置为「本地」（[download_page.dart:450](../../lib/pages/download_page/download_page.dart#L450-L476)），状态条件随之丢失，所以用户无法表达「内建实例里正在下载的任务」。这不是少一个组合条件，是模型表达不了。
+更根本的问题是分类模型。`CategoryType {all, byStatus, byType, byInstance}` 与 `FilterOption` 把三个正交维度塞进同一个单选状态（[enums.dart:6](https://github.com/GT-610/setsuna/blob/1347a5f/lib/pages/download_page/enums.dart#L6-L10)）。切到「内建」会把筛选重置为「本地」（[download_page.dart:450](https://github.com/GT-610/setsuna/blob/1347a5f/lib/pages/download_page/download_page.dart#L450-L476)），状态条件随之丢失，所以用户无法表达「内建实例里正在下载的任务」。这不是少一个组合条件，是模型表达不了。
 
-下载页的空态写的是「没有已连接的实例。连接一个实例后即可查看任务。」（[task_list_view.dart:56](../../lib/pages/download_page/components/task_list_view.dart#L56-L66)）。对一个本地下载器，这句话等于把 AriaNg 的「先连 RPC」流程搬进了桌面应用：用户还没下载任何东西，先被要求理解实例。
+下载页的空态写的是「没有已连接的实例。连接一个实例后即可查看任务。」（[task_list_view.dart:56](https://github.com/GT-610/setsuna/blob/1347a5f/lib/pages/download_page/components/task_list_view.dart#L56-L66)）。对一个本地下载器，这句话等于把 AriaNg 的「先连 RPC」流程搬进了桌面应用：用户还没下载任何东西，先被要求理解实例。
 
 和参考项目的结构差异：
 
@@ -79,7 +82,7 @@ Setsuna 现在的实际形态是「AriaNg 的任务管理台 + Motrix 的外壳 
 ### 1.2 主路径在开发构建里是断的
 
 - Debug 包没有内置 core：`build/macos/Build/Products/Debug/setsuna.app/Contents/Resources/data` 不存在。
-- 于是 `validateBuiltinFiles` 返回「Built-in aria2 is not bundled for this platform. Remote instances remain available.」（[builtin_instance_service.dart:141](../../lib/services/builtin_instance_service.dart#L141-L149)），即使 macOS 是受支持平台。
+- 于是 `validateBuiltinFiles` 返回「Built-in aria2 is not bundled for this platform. Remote instances remain available.」（[builtin_instance_service.dart:141](https://github.com/GT-610/setsuna/blob/1347a5f/lib/services/builtin_instance_service.dart#L141-L149)），即使 macOS 是受支持平台。
 - 应用把「引擎不可用」和「实例未连接」压成同一个 `ConnectionStatus.failed`，首屏只显示「未连接」，没有修复入口。
 
 这不是开发环境的偶发问题，是状态模型缺了一层：引擎是否安装、是否在启动、是否运行，与 RPC 是否连上是四件事，现在只有「连接/未连接/失败」。
@@ -88,13 +91,13 @@ Setsuna 现在的实际形态是「AriaNg 的任务管理台 + Motrix 的外壳 
 
 任务菜单里「停止」和「删除」最终走同一个函数：
 
-- 菜单「停止」→ `_handleStopTask` → `DownloadTaskService.stopTask`（[task_list_item.dart:57](../../lib/pages/download_page/components/task_list_item.dart#L57-L59)）。
-- 菜单「删除」→ `_handleDeleteTask` → 同样调用 `stopTask`（[task_list_item.dart:69](../../lib/pages/download_page/components/task_list_item.dart#L69-L71)）。
-- `stopTask` 实际做的是 `removeTask` / `removeDownloadResult`，并在本地任务上先弹「仅移除任务 / 移除并删除文件」（[download_task_service.dart:265](../../lib/pages/download_page/services/download_task_service.dart#L265-L303)）。
+- 菜单「停止」→ `_handleStopTask` → `DownloadTaskService.stopTask`（[task_list_item.dart:57](https://github.com/GT-610/setsuna/blob/1347a5f/lib/pages/download_page/components/task_list_item.dart#L57-L59)）。
+- 菜单「删除」→ `_handleDeleteTask` → 同样调用 `stopTask`（[task_list_item.dart:69](https://github.com/GT-610/setsuna/blob/1347a5f/lib/pages/download_page/components/task_list_item.dart#L69-L71)）。
+- `stopTask` 实际做的是 `removeTask` / `removeDownloadResult`，并在本地任务上先弹「仅移除任务 / 移除并删除文件」（[download_task_service.dart:265](https://github.com/GT-610/setsuna/blob/1347a5f/lib/pages/download_page/services/download_task_service.dart#L265-L303)）。
 
 结果：用户点「停止」，任务记录消失，还可能删掉已下载文件。暂停、停止、移除、删除文件四个动作被压成两个菜单项。
 
-批量操作也有同类问题。每次暂停/继续/删除都先弹「在全部已连接实例中… / 在 X 中…」（[task_action_dialogs.dart:145](../../lib/pages/download_page/components/task_action_dialogs.dart#L145-L245)），只有一个引擎时这一步是纯噪声。工具栏的「全部删除」实际作用于当前筛选结果（[download_page.dart:668](../../lib/pages/download_page/download_page.dart#L668-L689)），标签却没有说明范围。
+批量操作也有同类问题。每次暂停/继续/删除都先弹「在全部已连接实例中… / 在 X 中…」（[task_action_dialogs.dart:145](https://github.com/GT-610/setsuna/blob/1347a5f/lib/pages/download_page/components/task_action_dialogs.dart#L145-L245)），只有一个引擎时这一步是纯噪声。工具栏的「全部删除」实际作用于当前筛选结果（[download_page.dart:668](https://github.com/GT-610/setsuna/blob/1347a5f/lib/pages/download_page/download_page.dart#L668-L689)），标签却没有说明范围。
 
 ### 1.4 设置：四个页面，两套引擎选项
 
@@ -107,33 +110,33 @@ Setsuna 现在的实际形态是「AriaNg 的任务管理台 + Motrix 的外壳 
 
 同一个 aria2 选项存在两份模型：
 
-- 本地：`Settings` 的 40 多个字段（[settings.dart:77](../../lib/models/settings.dart#L77-L122)），保存后写 `aria2.conf` 并重启/热应用。
-- 远程：`Map<String, String>` 表单（[remote_instance_settings_page.dart:276](../../lib/pages/remote_instance_settings_page.dart#L276-L350)），通过 `changeOption` 应用。
+- 本地：`Settings` 的 40 多个字段（[settings.dart:77](https://github.com/GT-610/setsuna/blob/1347a5f/lib/models/settings.dart#L77-L122)），保存后写 `aria2.conf` 并重启/热应用。
+- 远程：`Map<String, String>` 表单（[remote_instance_settings_page.dart:276](https://github.com/GT-610/setsuna/blob/1347a5f/lib/pages/remote_instance_settings_page.dart#L276-L350)），通过 `changeOption` 应用。
 
-下载目录甚至存了两份：`Settings.downloadDir` 是源，`Aria2Instance.downloadDir` 由它派生后又写进 `aria2_instances.json`（[instance_manager.dart:592](../../lib/services/instance_manager.dart#L592-L616)，[builtin_instance_service.dart:751](../../lib/services/builtin_instance_service.dart#L751-L766)）。用户改一处，另一处可能还是旧值。
+下载目录甚至存了两份：`Settings.downloadDir` 是源，`Aria2Instance.downloadDir` 由它派生后又写进 `aria2_instances.json`（[instance_manager.dart:592](https://github.com/GT-610/setsuna/blob/1347a5f/lib/services/instance_manager.dart#L592-L616)，[builtin_instance_service.dart:751](https://github.com/GT-610/setsuna/blob/1347a5f/lib/services/builtin_instance_service.dart#L751-L766)）。用户改一处，另一处可能还是旧值。
 
 ### 1.5 视觉语言：移动端卡片 + Web 管理台
 
-单条任务行现在包含：常驻复选框、状态图标、名称、状态胶囊、进度条、实例名、大小/速度/剩余时间、上传速度、连接数、暂停按钮、打开目录、更多菜单（[task_list_item.dart:118](../../lib/pages/download_page/components/task_list_item.dart#L118-L229)）。
+单条任务行现在包含：常驻复选框、状态图标、名称、状态胶囊、进度条、实例名、大小/速度/剩余时间、上传速度、连接数、暂停按钮、打开目录、更多菜单（[task_list_item.dart:118](https://github.com/GT-610/setsuna/blob/1347a5f/lib/pages/download_page/components/task_list_item.dart#L118-L229)）。
 
 其中至少四项是默认不该出现的：
 
 - 常驻复选框：桌面端应悬停或按住 Ctrl/Cmd 才出现选择。现在每行左侧固定 32px，视觉上像移动端多选列表。
-- 每行实例名：单引擎用户每行都看到「Built-in Instance」（[task_list_item.dart:170](../../lib/pages/download_page/components/task_list_item.dart#L170-L173)）。
-- 上传速度：所有活动任务都显示「↑ 0 B/s」，包括 HTTP 下载（[task_list_item.dart:183](../../lib/pages/download_page/components/task_list_item.dart#L183-L187)）。
-- 默认按名称排序：`_sortOption = TaskSortOption.name`（[download_page.dart:44](../../lib/pages/download_page/download_page.dart#L44)），新任务不会出现在顶部。
+- 每行实例名：单引擎用户每行都看到「Built-in Instance」（[task_list_item.dart:170](https://github.com/GT-610/setsuna/blob/1347a5f/lib/pages/download_page/components/task_list_item.dart#L170-L173)）。
+- 上传速度：所有活动任务都显示「↑ 0 B/s」，包括 HTTP 下载（[task_list_item.dart:183](https://github.com/GT-610/setsuna/blob/1347a5f/lib/pages/download_page/components/task_list_item.dart#L183-L187)）。
+- 默认按名称排序：`_sortOption = TaskSortOption.name`（[download_page.dart:44](https://github.com/GT-610/setsuna/blob/1347a5f/lib/pages/download_page/download_page.dart#L44)），新任务不会出现在顶部。
 
-每行还是 8px 圆角、带边框的 Card（[task_list_item.dart:93](../../lib/pages/download_page/components/task_list_item.dart#L93-L104)）。列表由几十张卡片组成，而不是一张连续的表格/行列表。
+每行还是 8px 圆角、带边框的 Card（[task_list_item.dart:93](https://github.com/GT-610/setsuna/blob/1347a5f/lib/pages/download_page/components/task_list_item.dart#L93-L104)）。列表由几十张卡片组成，而不是一张连续的表格/行列表。
 
-窗口层还有一个可见缺陷：`WindowOptions` 的背景是透明（[system_tray_service.dart:350](../../lib/services/system_tray_service.dart#L350-L361)），macOS 原生标题栏显示为 28px 黑条；`AppVirtualWindowFrame` 又只在「隐藏标题栏」时额外画一条 caption（[virtual_window_frame.dart:23](../../lib/widgets/virtual_window_frame.dart#L23-L31)），两套标题栏逻辑并存。
+窗口层还有一个可见缺陷：`WindowOptions` 的背景是透明（[system_tray_service.dart:350](https://github.com/GT-610/setsuna/blob/1347a5f/lib/services/system_tray_service.dart#L350-L361)），macOS 原生标题栏显示为 28px 黑条；`AppVirtualWindowFrame` 又只在「隐藏标题栏」时额外画一条 caption（[virtual_window_frame.dart:23](https://github.com/GT-610/setsuna/blob/1347a5f/lib/widgets/virtual_window_frame.dart#L23-L31)），两套标题栏逻辑并存。
 
 ### 1.6 代码结构在反向依赖 UI
 
-- 领域模型放在 `pages/download_page/models/`，17 个文件从页面目录导入它；`DownloadDataService` 作为服务层反向导入页面模型（[download_data_service.dart:4](../../lib/services/download_data_service.dart#L4-L6)）。
-- `app.dart` 1188 行，同时负责窗口、托盘、通知、关机、任务栏进度、电源管理、剪贴板、导航（[app.dart:619](../../lib/app.dart#L619-L733)）。
-- `ShutdownService` 导入 Flutter 和 l10n（[shutdown_service.dart:3](../../lib/services/shutdown_service.dart#L3-L9)），服务层直接决定文案。
-- `DownloadTask` 同时存原始值和格式化字符串（[task_parser.dart:106](../../lib/pages/download_page/utils/task_parser.dart#L106-L109)），单位无法本地化，数据层承担了展示职责。
-- 下载数据每秒 notify 一次，`app.dart` 的回调同时刷新托盘、任务栏进度、电源和关机状态（[app.dart:619](../../lib/app.dart#L619-L682)），其中 `windowManager.isVisible()`、托盘 tooltip、托盘菜单每秒各走一次平台通道；空闲时也在做。
+- 领域模型放在 `pages/download_page/models/`，17 个文件从页面目录导入它；`DownloadDataService` 作为服务层反向导入页面模型（[download_data_service.dart:4](https://github.com/GT-610/setsuna/blob/1347a5f/lib/services/download_data_service.dart#L4-L6)）。
+- `app.dart` 1188 行，同时负责窗口、托盘、通知、关机、任务栏进度、电源管理、剪贴板、导航（[app.dart:619](https://github.com/GT-610/setsuna/blob/1347a5f/lib/app.dart#L619-L733)）。
+- `ShutdownService` 导入 Flutter 和 l10n（[shutdown_service.dart:3](https://github.com/GT-610/setsuna/blob/1347a5f/lib/services/shutdown_service.dart#L3-L9)），服务层直接决定文案。
+- `DownloadTask` 同时存原始值和格式化字符串（[task_parser.dart:106](https://github.com/GT-610/setsuna/blob/1347a5f/lib/pages/download_page/utils/task_parser.dart#L106-L109)），单位无法本地化，数据层承担了展示职责。
+- 下载数据每秒 notify 一次，`app.dart` 的回调同时刷新托盘、任务栏进度、电源和关机状态（[app.dart:619](https://github.com/GT-610/setsuna/blob/1347a5f/lib/app.dart#L619-L682)），其中 `windowManager.isVisible()`、托盘 tooltip、托盘菜单每秒各走一次平台通道；空闲时也在做。
 
 这些不是洁癖问题。它们让「改一个界面」必须同时改服务、模型和文案，也是当前 UI 难以收敛的原因。
 

@@ -5,9 +5,10 @@ import '../utils/app_motion.dart';
 /// An [IndexedStack] whose incoming page fades and slides in when [index]
 /// changes, while every page keeps its state.
 ///
-/// Used for the primary navigation (download / instances / settings), which
-/// previously swapped instantly. The motion matches `InstantTabView`: 180ms,
-/// constant deceleration, a short offset in the direction of travel.
+/// The animation runs on its own controller instead of a keyed
+/// [TweenAnimationBuilder]: re-keying the builder replaced the element that
+/// owns the stack, so page state (scroll offsets, the selected settings tab)
+/// was lost on every navigation.
 class AnimatedIndexedStack extends StatefulWidget {
   const AnimatedIndexedStack({
     super.key,
@@ -26,7 +27,13 @@ class AnimatedIndexedStack extends StatefulWidget {
   State<AnimatedIndexedStack> createState() => _AnimatedIndexedStackState();
 }
 
-class _AnimatedIndexedStackState extends State<AnimatedIndexedStack> {
+class _AnimatedIndexedStackState extends State<AnimatedIndexedStack>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: kPageTransitionDuration,
+    value: 1,
+  );
   double _direction = 1;
 
   @override
@@ -34,18 +41,23 @@ class _AnimatedIndexedStackState extends State<AnimatedIndexedStack> {
     super.didUpdateWidget(oldWidget);
     if (widget.index != oldWidget.index) {
       _direction = widget.index > oldWidget.index ? 1 : -1;
+      _controller.forward(from: 0);
     }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     return ClipRect(
-      child: TweenAnimationBuilder<double>(
-        key: ValueKey<int>(widget.index),
-        tween: Tween<double>(begin: 0, end: 1),
-        duration: kPageTransitionDuration,
-        curve: kPageTransitionCurve,
-        builder: (context, progress, child) {
+      child: AnimatedBuilder(
+        animation: _controller,
+        builder: (context, child) {
+          final progress = _controller.value;
           final remaining = 1 - progress;
           return Opacity(
             opacity: (widget.fadeFrom + (1 - widget.fadeFrom) * progress).clamp(

@@ -34,6 +34,7 @@ class RemoteInstanceMaintenanceDialog extends StatefulWidget {
 class _RemoteInstanceMaintenanceDialogState
     extends State<RemoteInstanceMaintenanceDialog> {
   bool _isLoading = true;
+  int _loadGeneration = 0;
   bool _isSavingSession = false;
   bool _isPurgingResults = false;
   String? _loadError;
@@ -48,6 +49,7 @@ class _RemoteInstanceMaintenanceDialogState
   }
 
   Future<void> _loadStatus() async {
+    final generation = ++_loadGeneration;
     if (mounted) {
       setState(() {
         _isLoading = true;
@@ -59,7 +61,8 @@ class _RemoteInstanceMaintenanceDialogState
     try {
       final versionInfo = await client.getVersionInfo();
       final globalStat = await client.getGlobalStat();
-      if (!mounted) {
+      // A load started before a purge must not overwrite the newer snapshot.
+      if (!mounted || generation != _loadGeneration) {
         return;
       }
       setState(() {
@@ -67,7 +70,7 @@ class _RemoteInstanceMaintenanceDialogState
         _isLoading = false;
       });
     } catch (error) {
-      if (!mounted) {
+      if (!mounted || generation != _loadGeneration) {
         return;
       }
       setState(() {
@@ -269,6 +272,26 @@ class _RemoteInstanceMaintenanceDialogState
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          if (_loadError != null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.error_outline,
+                    size: 16,
+                    color: theme.colorScheme.error,
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      l10n.remoteStatusMaintenanceLoadFailed,
+                      style: TextStyle(color: theme.colorScheme.error),
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ListTile(
             contentPadding: EdgeInsets.zero,
             leading: const Icon(Icons.dns_outlined),

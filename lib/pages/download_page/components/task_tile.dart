@@ -258,7 +258,8 @@ class TaskTile extends StatelessWidget {
           value: _TaskMenuAction.retry,
           child: _MenuLabel(icon: Icons.refresh, label: l10n.retry),
         ),
-      if (task.status == DownloadStatus.stopped &&
+      if (task.isLocal &&
+          task.status == DownloadStatus.stopped &&
           task.taskStatus == 'complete')
         PopupMenuItem(
           value: _TaskMenuAction.openFile,

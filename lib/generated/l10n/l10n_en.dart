@@ -843,6 +843,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get enterOneOrMoreLinks => 'Enter one or more links';
 
   @override
+  String get fileSourceTakesPrecedence =>
+      'The selected file is added; the link above is ignored.';
+
+  @override
   String get pasteFromClipboard => 'Paste from clipboard';
 
   @override

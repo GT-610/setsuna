@@ -294,6 +294,7 @@
   "addTaskDialogTitle": "添加任务",
   "urlOrMagnetLink": "URL 或 Magnet 链接",
   "enterOneOrMoreLinks": "输入一个或多个链接",
+  "fileSourceTakesPrecedence": "将添加所选文件，上方的链接会被忽略。",
   "pasteFromClipboard": "从剪贴板粘贴",
   "selectTorrentFile": "选择 Torrent 文件",
   "selectMetalinkFile": "选择 Metalink 文件",

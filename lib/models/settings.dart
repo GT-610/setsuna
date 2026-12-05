@@ -1044,6 +1044,42 @@ class Settings extends ChangeNotifier with Loggable {
     required bool allowOverwrite,
     required String userAgent,
   }) async {
+    // Snapshot the current values so a failed persistence attempt can be
+    // rolled back; otherwise the in-memory settings would already contain the
+    // new values and the settings page would report "no changes", disabling
+    // Save for the values the user just tried to save.
+    final previous = (
+      rpcListenPort: _rpcListenPort,
+      rpcSecret: _rpcSecret,
+      maxConcurrentDownloads: _maxConcurrentDownloads,
+      maxConnectionPerServer: _maxConnectionPerServer,
+      split: _split,
+      continueDownloads: _continueDownloads,
+      downloadDir: _downloadDir,
+      maxOverallDownloadLimit: _maxOverallDownloadLimit,
+      maxOverallUploadLimit: _maxOverallUploadLimit,
+      btSaveMetadata: _btSaveMetadata,
+      btForceEncryption: _btForceEncryption,
+      btLoadSavedMetadata: _btLoadSavedMetadata,
+      keepSeeding: _keepSeeding,
+      seedRatio: _seedRatio,
+      seedTime: _seedTime,
+      btListenPort: _btListenPort,
+      btTracker: _btTracker,
+      btExcludeTracker: _btExcludeTracker,
+      proxyEnabled: _proxyEnabled,
+      allProxy: _allProxy,
+      noProxy: _noProxy,
+      dhtListenPort: _dhtListenPort,
+      enableDht6: _enableDht6,
+      enableUpnp: _enableUpnp,
+      sessionPath: _sessionPath,
+      logPath: _logPath,
+      autoFileRenaming: _autoFileRenaming,
+      allowOverwrite: _allowOverwrite,
+      userAgent: _userAgent,
+    );
+
     _rpcListenPort = rpcListenPort;
     _rpcSecret = rpcSecret;
     _maxConcurrentDownloads = maxConcurrentDownloads;
@@ -1074,6 +1110,40 @@ class Settings extends ChangeNotifier with Loggable {
     _allowOverwrite = allowOverwrite;
     _userAgent = userAgent;
     notifyListeners();
-    await _saveAllSettings();
+    try {
+      await _saveAllSettings();
+    } catch (_) {
+      _rpcListenPort = previous.rpcListenPort;
+      _rpcSecret = previous.rpcSecret;
+      _maxConcurrentDownloads = previous.maxConcurrentDownloads;
+      _maxConnectionPerServer = previous.maxConnectionPerServer;
+      _split = previous.split;
+      _continueDownloads = previous.continueDownloads;
+      _downloadDir = previous.downloadDir;
+      _maxOverallDownloadLimit = previous.maxOverallDownloadLimit;
+      _maxOverallUploadLimit = previous.maxOverallUploadLimit;
+      _btSaveMetadata = previous.btSaveMetadata;
+      _btForceEncryption = previous.btForceEncryption;
+      _btLoadSavedMetadata = previous.btLoadSavedMetadata;
+      _keepSeeding = previous.keepSeeding;
+      _seedRatio = previous.seedRatio;
+      _seedTime = previous.seedTime;
+      _btListenPort = previous.btListenPort;
+      _btTracker = previous.btTracker;
+      _btExcludeTracker = previous.btExcludeTracker;
+      _proxyEnabled = previous.proxyEnabled;
+      _allProxy = previous.allProxy;
+      _noProxy = previous.noProxy;
+      _dhtListenPort = previous.dhtListenPort;
+      _enableDht6 = previous.enableDht6;
+      _enableUpnp = previous.enableUpnp;
+      _sessionPath = previous.sessionPath;
+      _logPath = previous.logPath;
+      _autoFileRenaming = previous.autoFileRenaming;
+      _allowOverwrite = previous.allowOverwrite;
+      _userAgent = previous.userAgent;
+      notifyListeners();
+      rethrow;
+    }
   }
 }

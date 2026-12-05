@@ -812,6 +812,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get enterOneOrMoreLinks => '输入一个或多个链接';
 
   @override
+  String get fileSourceTakesPrecedence => '将添加所选文件，上方的链接会被忽略。';
+
+  @override
   String get pasteFromClipboard => '从剪贴板粘贴';
 
   @override

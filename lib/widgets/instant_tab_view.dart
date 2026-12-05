@@ -85,6 +85,18 @@ class _InstantTabViewState extends State<InstantTabView> {
       _startIndex = _displayedIndex;
       _targetIndex = widget.controller.index;
     }
+    // A direct `index` assignment (or a zero duration) produces no animation
+    // tick, so the page would stay on the old tab. Check after the frame has
+    // had a chance to start the animation.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) {
+        return;
+      }
+      final animating = widget.controller.animation?.isAnimating ?? false;
+      if (!animating && _displayedIndex != _targetIndex) {
+        setState(() => _displayedIndex = _targetIndex);
+      }
+    });
   }
 
   void _handleTick() {

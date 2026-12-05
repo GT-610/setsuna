@@ -641,7 +641,7 @@ void main() {
             <Object>[
               <Object>[
                 <String, String>{
-                  'gid': 'active-1',
+                  'gid': failWaiting ? 'partial-1' : 'active-1',
                   'status': 'active',
                   'totalLength': '10',
                   'completedLength': '1',
