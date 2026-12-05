@@ -142,7 +142,7 @@ class _BuiltinInstanceSettingsPageState
       body: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
             child: _buildApplyHintCard(settings),
           ),
           Expanded(
