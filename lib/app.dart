@@ -9,6 +9,7 @@ import 'generated/l10n/l10n.dart';
 import 'models/aria2_instance.dart';
 import 'models/builtin_engine_availability.dart';
 import 'models/settings.dart';
+import 'pages/components/quick_speed_limit_dialog.dart';
 import 'pages/download_page/download_page.dart';
 import 'pages/download_page/enums.dart';
 import 'pages/download_page/models/download_task.dart';
@@ -1033,12 +1034,31 @@ class _StatusBarContent extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 8),
-        Icon(Icons.speed, size: 15, color: colorScheme.onSurfaceVariant),
-        const SizedBox(width: 6),
-        Text(
-          '${l10n.downloadShort} ${formatSpeed(summary.speed)}  '
-          '${l10n.uploadShort} ${formatSpeed(uploadSpeed)}',
-          style: theme.textTheme.labelMedium,
+        Tooltip(
+          message: l10n.speedCapsuleTooltip,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(6),
+            onTap: () => showQuickSpeedLimitDialog(context),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.speed,
+                    size: 15,
+                    color: colorScheme.onSurfaceVariant,
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    '${l10n.downloadShort} ${formatSpeed(summary.speed)}  '
+                    '${l10n.uploadShort} ${formatSpeed(uploadSpeed)}',
+                    style: theme.textTheme.labelMedium,
+                  ),
+                ],
+              ),
+            ),
+          ),
         ),
         const Spacer(),
         Text(

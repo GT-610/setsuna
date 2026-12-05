@@ -446,6 +446,7 @@
   "connectionSection": "Connection",
   "transferSection": "Transfer",
   "speedLimits": "Speed Limits",
+  "speedCapsuleTooltip": "Download / upload speeds - click to edit limits",
   "maxOverallUploadSpeed": "Overall upload speed limit",
   "maxOverallDownloadSpeed": "Overall download speed limit",
   "btPtSection": "BT / PT",

@@ -446,6 +446,7 @@
   "connectionSection": "连接",
   "transferSection": "传输",
   "speedLimits": "速度限制",
+  "speedCapsuleTooltip": "下载 / 上传速度 - 点击编辑限速",
   "maxOverallUploadSpeed": "全局上传限速",
   "maxOverallDownloadSpeed": "全局下载限速",
   "btPtSection": "BT / PT",

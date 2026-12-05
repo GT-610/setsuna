@@ -1164,6 +1164,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get speedLimits => '速度限制';
 
   @override
+  String get speedCapsuleTooltip => '下载 / 上传速度 - 点击编辑限速';
+
+  @override
   String get maxOverallUploadSpeed => '全局上传限速';
 
   @override

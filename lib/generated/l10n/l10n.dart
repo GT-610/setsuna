@@ -2179,6 +2179,12 @@ abstract class AppLocalizations {
   /// **'Speed Limits'**
   String get speedLimits;
 
+  /// No description provided for @speedCapsuleTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Download / upload speeds - click to edit limits'**
+  String get speedCapsuleTooltip;
+
   /// No description provided for @maxOverallUploadSpeed.
   ///
   /// In en, this message translates to:

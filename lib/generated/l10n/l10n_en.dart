@@ -1212,6 +1212,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get speedLimits => 'Speed Limits';
 
   @override
+  String get speedCapsuleTooltip =>
+      'Download / upload speeds - click to edit limits';
+
+  @override
   String get maxOverallUploadSpeed => 'Overall upload speed limit';
 
   @override
