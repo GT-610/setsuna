@@ -225,9 +225,9 @@ class _RemoteInstanceSettingsPageState
         Align(
           alignment: Alignment.topCenter,
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 820),
+            constraints: const BoxConstraints(maxWidth: 760),
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
               child: Row(
                 children: [
                   const Icon(Icons.dns_outlined, size: 18),
@@ -251,7 +251,7 @@ class _RemoteInstanceSettingsPageState
           child: Align(
             alignment: Alignment.topCenter,
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 820),
+              constraints: const BoxConstraints(maxWidth: 760),
               child: EngineOptionsEditor(
                 options: _options,
                 enabled: !_isSaving,

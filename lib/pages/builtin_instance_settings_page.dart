@@ -149,7 +149,7 @@ class _BuiltinInstanceSettingsPageState
             child: Align(
               alignment: Alignment.topCenter,
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 820),
+                constraints: const BoxConstraints(maxWidth: 760),
                 child: EngineOptionsEditor(
                   options: _options,
                   enabled: !_isBusy,

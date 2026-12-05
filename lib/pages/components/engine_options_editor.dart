@@ -212,7 +212,7 @@ class _EngineOptionsEditorState extends State<EngineOptionsEditor> {
 
   Widget _buildTab(AppLocalizations l10n, List<Widget> sections) {
     return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: sections,
