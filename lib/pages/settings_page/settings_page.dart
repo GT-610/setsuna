@@ -526,34 +526,30 @@ class _SettingsPageState extends State<SettingsPage>
           style: const TextStyle(fontSize: 15),
         ),
         const SizedBox(height: 13),
-        SizedBox(
-          height: 77,
-          child: ListView(
-            padding: const EdgeInsets.symmetric(vertical: 13, horizontal: 7),
-            scrollDirection: Axis.horizontal,
-            children:
-                [
-                  _buildAboutActionButton(
-                    icon: Icons.code,
-                    label: l10n.sourceCode,
-                    onTap: () => _launchExternalUri(repositoryUrl),
-                  ),
-                  _buildAboutActionButton(
-                    icon: Icons.feedback_outlined,
-                    label: l10n.reportIssue,
-                    onTap: () => _launchExternalUri(issuesUrl),
-                  ),
-                  _buildAboutActionButton(
-                    icon: Icons.article_outlined,
-                    label: l10n.license,
-                    onTap: () => showLicensePage(context: context),
-                  ),
-                ].map((button) {
-                  return Padding(
-                    padding: const EdgeInsets.only(right: 13),
-                    child: button,
-                  );
-                }).toList(),
+        // Wrap instead of a fixed-height horizontal list: the three actions
+        // then wrap at narrow widths and survive larger text scaling.
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 13),
+          child: Wrap(
+            spacing: 13,
+            runSpacing: 13,
+            children: [
+              _buildAboutActionButton(
+                icon: Icons.code,
+                label: l10n.sourceCode,
+                onTap: () => _launchExternalUri(repositoryUrl),
+              ),
+              _buildAboutActionButton(
+                icon: Icons.feedback_outlined,
+                label: l10n.reportIssue,
+                onTap: () => _launchExternalUri(issuesUrl),
+              ),
+              _buildAboutActionButton(
+                icon: Icons.article_outlined,
+                label: l10n.license,
+                onTap: () => showLicensePage(context: context),
+              ),
+            ],
           ),
         ),
         const SizedBox(height: 13),

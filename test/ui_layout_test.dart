@@ -92,11 +92,17 @@ void main() {
     });
   }
 
-  testWidgets('settings page survives larger text', (tester) async {
+  testWidgets('every settings tab survives larger text', (tester) async {
     await useWindow(tester, const Size(900, 600), scale: 1.3);
     await tester.pumpWidget(wrap(const SettingsPage(), settings));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
+
+    for (final tab in ['System Integration', 'About']) {
+      await tester.tap(find.widgetWithText(Tab, tab));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    }
   });
 
   testWidgets('instance page lays out at 900px', (tester) async {
