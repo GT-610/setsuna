@@ -17,9 +17,7 @@ import '../../builtin_instance_settings_page.dart';
 /// delete) live in the menu instead of a row of seven icons.
 class InstanceCard extends StatefulWidget {
   final Aria2Instance instance;
-  final bool isSelected;
   final bool isChecking;
-  final Function(Aria2Instance) onSelect;
   final Function(Aria2Instance) onCheckStatus;
   final Function(Aria2Instance) onToggleConnection;
   final Function(Aria2Instance) onEdit;
@@ -30,9 +28,7 @@ class InstanceCard extends StatefulWidget {
   const InstanceCard({
     super.key,
     required this.instance,
-    required this.isSelected,
     required this.isChecking,
-    required this.onSelect,
     required this.onCheckStatus,
     required this.onToggleConnection,
     required this.onEdit,
@@ -98,8 +94,14 @@ class _InstanceCardState extends State<InstanceCard> {
     final isConnected = status == ConnectionStatus.connected;
 
     return ListTile(
-      selected: widget.isSelected,
-      onTap: () => widget.onSelect(widget.instance),
+      // Tapping a row opens the only thing that row can configure: the
+      // engine settings for the built-in engine, the remote profile settings
+      // for a connected remote instance.
+      onTap: isConnected
+          ? () => _isBuiltin
+                ? _openBuiltinSettings(context)
+                : widget.onOpenRemoteSettings(widget.instance)
+          : null,
       leading: _buildStatusIcon(status, colorScheme),
       title: Row(
         children: [

@@ -93,6 +93,17 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
 
+    // The collapsed advanced block holds the piece map, trackers and the
+    // per-task options editor; expanding it must still fit the dialog.
+    await tester.tap(find.text('Overview').last);
+    await tester.pumpAndSettle();
+    final advanced = find.text('Show advanced options').first;
+    await tester.ensureVisible(advanced);
+    await tester.pumpAndSettle();
+    await tester.tap(advanced);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+
     // Pop the dialog so its refresh timer is cancelled through PopScope
     // before the test framework checks for pending timers.
     Navigator.of(tester.element(find.byType(Dialog))).pop();

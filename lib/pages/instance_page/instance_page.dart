@@ -18,7 +18,6 @@ class InstancePage extends StatefulWidget {
 
 class _InstancePageState extends State<InstancePage>
     with AutomaticKeepAliveClientMixin {
-  Aria2Instance? _selectedInstance;
   bool _isChecking = false;
 
   void _showFeedback(String message, {Color? backgroundColor}) {
@@ -102,9 +101,7 @@ class _InstancePageState extends State<InstancePage>
         final instance = instances[index];
         return InstanceCard(
           instance: instance,
-          isSelected: _selectedInstance?.id == instance.id,
           isChecking: _isChecking,
-          onSelect: _handleSelectInstance,
           onCheckStatus: _handleCheckStatus,
           onToggleConnection: _handleToggleConnection,
           onEdit: _handleEditInstance,
@@ -114,12 +111,6 @@ class _InstancePageState extends State<InstancePage>
         );
       },
     );
-  }
-
-  void _handleSelectInstance(Aria2Instance instance) {
-    setState(() {
-      _selectedInstance = instance;
-    });
   }
 
   Future<void> _handleCheckStatus(Aria2Instance instance) async {
