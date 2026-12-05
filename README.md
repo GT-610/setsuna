@@ -62,14 +62,14 @@ JSON-RPC smoke test, then package it with Setsuna; the engine license and source
 link ship beside the binary.
 
 ```powershell
-.\tool\build_windows_release.ps1 -BuildName 1.1.0 -BuildNumber 1
+.\tool\build_windows_release.ps1 -BuildName 1.2.0 -BuildNumber 2
 ```
 
 ```bash
 MACOS_AD_HOC_SIGNING=true \
-  tool/package_macos_release.sh macos-arm64 1.1.0 1 local arm64 dist
+  tool/package_macos_release.sh macos-arm64 1.2.0 2 local arm64 dist
 tool/package_linux_release.sh \
-  linux-x64 linux-x64 x64 amd64 1.1.0 1 local x64 dist
+  linux-x64 linux-x64 x64 amd64 1.2.0 2 local x64 dist
 ```
 
 `pubspec.yaml` is the single source of truth for the version. Pushing a tag that
