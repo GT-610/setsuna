@@ -9,6 +9,13 @@ import '../repositories/settings_repository.dart';
 
 enum AppRunMode { standard, tray, hideTray }
 
+// Engine option bounds shared with `EngineOptions`. The settings loader and the
+// engine options editor must accept the same range, otherwise a value the user
+// saved is silently clamped back to the default on the next launch.
+const int engineMaxConcurrentDownloads = 64;
+const int engineMaxSpeedLimitKbps = 1048576;
+const int engineMaxSeedTimeMinutes = 525600;
+
 const String _defaultUserAgent =
     'Mozilla/5.0 (Windows NT 10.0; Win64; x64) '
     'AppleWebKit/537.36 (KHTML, like Gecko) '
@@ -563,7 +570,7 @@ class Settings extends ChangeNotifier with Loggable {
           'maxConcurrentDownloads',
           5,
           min: 1,
-          max: 16,
+          max: engineMaxConcurrentDownloads,
         );
         _maxConnectionPerServer = readInt(
           'maxConnectionPerServer',
@@ -589,13 +596,13 @@ class Settings extends ChangeNotifier with Loggable {
           'maxOverallDownloadLimit',
           0,
           min: 0,
-          max: 65535,
+          max: engineMaxSpeedLimitKbps,
         );
         _maxOverallUploadLimit = readInt(
           'maxOverallUploadLimit',
           0,
           min: 0,
-          max: 65535,
+          max: engineMaxSpeedLimitKbps,
         );
         _speedLimitEnabled = readBool('speedLimitEnabled', true);
         _speedScheduleEnabled = readBool('speedScheduleEnabled', false);
@@ -622,8 +629,13 @@ class Settings extends ChangeNotifier with Loggable {
         _btForceEncryption = readBool('btForceEncryption', false);
         _btLoadSavedMetadata = readBool('btLoadSavedMetadata', true);
         _keepSeeding = readBool('keepSeeding', false);
-        _seedRatio = readDouble('seedRatio', 1.0, min: 0, max: 100);
-        _seedTime = readInt('seedTime', 60, min: 0, max: 10080);
+        _seedRatio = readDouble('seedRatio', 1.0, min: 0);
+        _seedTime = readInt(
+          'seedTime',
+          60,
+          min: 0,
+          max: engineMaxSeedTimeMinutes,
+        );
         _btListenPort = readString('btListenPort', '6881-6999');
         final rawBtTracker = readString('btTracker', '');
         _btTracker = normalizeBtTracker(rawBtTracker);

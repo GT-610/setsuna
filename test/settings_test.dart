@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:setsuna/models/engine_options.dart';
 import 'package:setsuna/models/settings.dart';
 import 'package:setsuna/utils/speed_schedule.dart';
 
@@ -217,6 +218,39 @@ void main() {
         expect(snapshot['allProxy'], 'http://127.0.0.1:7890');
         expect(snapshot['enableUpnp'], isFalse);
         expect(snapshot['userAgent'], 'Setsuna Test');
+      });
+
+      test('keeps values the shared engine editor accepts', () async {
+        final repository = MemorySettingsRepository(<String, dynamic>{
+          'maxConcurrentDownloads': EngineOptions.maxConcurrentDownloadsLimit,
+          'maxOverallDownloadLimit': EngineOptions.maxSpeedLimitKbps,
+          'seedTime': EngineOptions.maxSeedTimeMinutes,
+          'seedRatio': 1000.0,
+        });
+        final settings = Settings(repository: repository);
+
+        await settings.loadSettings();
+
+        expect(
+          settings.maxConcurrentDownloads,
+          EngineOptions.maxConcurrentDownloadsLimit,
+        );
+        expect(
+          settings.maxOverallDownloadLimit,
+          EngineOptions.maxSpeedLimitKbps,
+        );
+        expect(settings.seedTime, EngineOptions.maxSeedTimeMinutes);
+        expect(settings.seedRatio, 1000.0);
+        // The values survive the round trip instead of being clamped back to
+        // the defaults on the next launch.
+        expect(
+          repository.savedValues!['maxConcurrentDownloads'],
+          EngineOptions.maxConcurrentDownloadsLimit,
+        );
+        expect(
+          repository.savedValues!['seedTime'],
+          EngineOptions.maxSeedTimeMinutes,
+        );
       });
 
       test(

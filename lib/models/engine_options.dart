@@ -34,14 +34,14 @@ class EngineOptions {
   });
 
   static const int minConcurrentDownloadsLimit = 1;
-  static const int maxConcurrentDownloadsLimit = 64;
+  static const int maxConcurrentDownloadsLimit = engineMaxConcurrentDownloads;
   static const int minConnectionsPerServerLimit = 1;
   static const int maxConnectionsPerServerLimit = 128;
   static const int minSplitLimit = 1;
   static const int maxSplitLimit = 128;
-  static const int maxSpeedLimitKbps = 1048576;
-  static const int maxSeedTimeMinutes = 525600;
-  static const int indefiniteSeedTimeMinutes = 525600;
+  static const int maxSpeedLimitKbps = engineMaxSpeedLimitKbps;
+  static const int maxSeedTimeMinutes = engineMaxSeedTimeMinutes;
+  static const int indefiniteSeedTimeMinutes = engineMaxSeedTimeMinutes;
   static const int minPort = 1;
   static const int maxPort = 65535;
 
