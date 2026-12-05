@@ -1124,7 +1124,7 @@ class Settings extends ChangeNotifier with Loggable {
     notifyListeners();
     try {
       await _saveAllSettings();
-    } catch (_) {
+    } catch (error, stackTrace) {
       // Restore a field only while it still holds the value written above, so
       // a concurrent update (for example a recovered RPC port) survives the
       // rollback instead of being reverted to a stale value.
@@ -1221,7 +1221,16 @@ class Settings extends ChangeNotifier with Loggable {
       );
       _userAgent = restore(_userAgent, userAgent, previous.userAgent);
       notifyListeners();
-      rethrow;
+      // A write that was queued while this call awaited may have captured the
+      // tentative values above. Persist the reconciled state so the file and
+      // the in-memory settings cannot disagree; a failure here keeps the
+      // original error, because the caller only needs to know the save failed.
+      try {
+        await _saveAllSettings();
+      } catch (_) {
+        // Intentionally ignored: the original failure is rethrown below.
+      }
+      Error.throwWithStackTrace(error, stackTrace);
     }
   }
 }

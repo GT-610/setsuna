@@ -384,7 +384,17 @@ class _BuiltinInstanceSettingsPageState
     if (restartChanged) {
       return BuiltinInstanceApplyMode.restartRequired;
     }
-    if (diff.isNotEmpty || _enableUpnp != settings.enableUpnp) {
+    // The seeding trio can be stored differently while producing the same
+    // runtime options (keepSeeding=true is seed-time 525600 with ratio 0), so
+    // the persisted fields are compared separately from the runtime diff.
+    final storedSeedChanged =
+        _options.keepSeeding != settings.keepSeeding ||
+        _options.seedTime != settings.seedTime ||
+        EngineOptions.normalizeSeedRatio(_options.seedRatio) !=
+            EngineOptions.formatSeedRatio(settings.seedRatio);
+    if (diff.isNotEmpty ||
+        storedSeedChanged ||
+        _enableUpnp != settings.enableUpnp) {
       return BuiltinInstanceApplyMode.liveApply;
     }
     return BuiltinInstanceApplyMode.none;

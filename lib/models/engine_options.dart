@@ -45,6 +45,10 @@ class EngineOptions {
   static const int minPort = 1;
   static const int maxPort = 65535;
 
+  /// aria2 documents DHT listening ports as 1024-65535; the settings loader
+  /// rejects anything lower, so validation has to reject it too.
+  static const int minDhtPort = 1024;
+
   final String downloadDir;
   final int maxConcurrentDownloads;
   final int maxConnectionPerServer;
@@ -295,7 +299,7 @@ class EngineOptions {
     if (dhtListenPort.trim().isEmpty) {
       return EngineOptionsValidationError.dhtListenPortRequired;
     }
-    if (!isValidPortSpec(dhtListenPort) ||
+    if (!isValidPortSpec(dhtListenPort, min: minDhtPort) ||
         (!allowDhtPortRange && !isSinglePort(dhtListenPort))) {
       return EngineOptionsValidationError.dhtListenPortInvalid;
     }
@@ -324,7 +328,9 @@ class EngineOptions {
       return null;
     }
     final parsed = double.tryParse(value);
-    if (parsed == null || parsed < 0) {
+    // NaN and Infinity are not valid aria2 ratios, and a NaN would also make
+    // every later settings save fail because it cannot be JSON-encoded.
+    if (parsed == null || !parsed.isFinite || parsed < 0) {
       return null;
     }
     return parsed;
@@ -332,7 +338,7 @@ class EngineOptions {
 
   /// Accepts aria2 port specifications: `6881`, `6881-6999`, or a
   /// comma-separated list such as `6881,6882`.
-  static bool isValidPortSpec(String raw) {
+  static bool isValidPortSpec(String raw, {int min = minPort}) {
     final value = raw.trim();
     if (value.isEmpty) {
       return false;
@@ -345,7 +351,7 @@ class EngineOptions {
       final numbers = <int>[];
       for (final part in parts) {
         final port = int.tryParse(part.trim());
-        if (port == null || port < minPort || port > maxPort) {
+        if (port == null || port < min || port > maxPort) {
           return false;
         }
         numbers.add(port);

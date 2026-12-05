@@ -917,7 +917,7 @@ abstract class AppLocalizations {
   /// No description provided for @engineSettingsDhtPortInvalid.
   ///
   /// In en, this message translates to:
-  /// **'DHT listen port must be a single port between 1 and 65535'**
+  /// **'DHT listen port must be between 1024 and 65535; ranges and comma-separated lists are allowed'**
   String get engineSettingsDhtPortInvalid;
 
   /// No description provided for @remoteSettingsNoChanges.

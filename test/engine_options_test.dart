@@ -97,6 +97,18 @@ void main() {
         const EngineOptions(downloadDir: '/d', seedRatio: 'abc').validate(),
         EngineOptionsValidationError.seedRatioInvalid,
       );
+      // A NaN ratio cannot be JSON-encoded, so it must never be accepted.
+      expect(
+        const EngineOptions(downloadDir: '/d', seedRatio: 'NaN').validate(),
+        EngineOptionsValidationError.seedRatioInvalid,
+      );
+      expect(
+        const EngineOptions(
+          downloadDir: '/d',
+          seedRatio: 'Infinity',
+        ).validate(),
+        EngineOptionsValidationError.seedRatioInvalid,
+      );
       expect(
         const EngineOptions(downloadDir: '/d', btListenPort: '').validate(),
         EngineOptionsValidationError.btListenPortRequired,
@@ -134,6 +146,19 @@ void main() {
           dhtListenPort: '6881-6999',
         ).validate(allowDhtPortRange: false),
         EngineOptionsValidationError.dhtListenPortInvalid,
+      );
+      // The built-in loader stores DHT ports 1024-65535, so validation has to
+      // reject lower ports instead of silently resetting them on next launch.
+      expect(
+        const EngineOptions(downloadDir: '/d', dhtListenPort: '50').validate(),
+        EngineOptionsValidationError.dhtListenPortInvalid,
+      );
+      expect(
+        const EngineOptions(
+          downloadDir: '/d',
+          dhtListenPort: '1024',
+        ).validate(allowDhtPortRange: false),
+        isNull,
       );
       // A BT port range is a valid single field value.
       expect(
