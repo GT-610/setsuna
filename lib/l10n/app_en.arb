@@ -134,6 +134,7 @@
   },
   "refresh": "Refresh",
   "saveSession": "Save Session",
+  "saveSessionTip": "Write the current task list to the session file",
   "saveSessionSuccess": "Session saved successfully",
   "saveSessionFailed": "Failed to save session",
   "saveSessionFailedWithError": "Failed to save session: {error}",

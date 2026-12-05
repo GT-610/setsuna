@@ -146,53 +146,59 @@ class _BuiltinInstanceSettingsPageState
             child: _buildApplyHintCard(settings),
           ),
           Expanded(
-            child: EngineOptionsEditor(
-              options: _options,
-              enabled: !_isBusy,
-              onChanged: (value) => setState(() => _options = value),
-              onPickDirectory: _pickDownloadDirectory,
-              showSpeedLimits: false,
-              extraConnectionTiles: [
-                _buildRpcPortTile(l10n),
-                _buildRpcSecretTile(l10n),
-              ],
-              extraNetworkTiles: [_buildUpnpTile(l10n)],
-              extraFileTiles: [
-                _buildPathTile(
-                  l10n.sessionFilePath,
-                  _sessionPathController,
-                  helperText: l10n.sessionFilePathTip,
-                  onChanged: (value) => setState(() {
-                    _sessionPath = value.trim();
-                  }),
-                ),
-                _buildPathTile(
-                  l10n.logFilePath,
-                  _logPathController,
-                  helperText: l10n.logFilePathTip,
-                  onChanged: (value) => setState(() {
-                    _logPath = value.trim();
-                  }),
-                ),
-              ],
-              extraMaintenanceTiles: [
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: Icon(
-                    Icons.restart_alt,
-                    color: Theme.of(context).colorScheme.error,
-                  ),
-                  title: Text(l10n.resetSessionRecord),
-                  subtitle: Text(l10n.resetSessionRecordTip),
-                  trailing: OutlinedButton(
-                    onPressed: _isBusy ? null : _resetSessionRecord,
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: Theme.of(context).colorScheme.error,
+            child: Align(
+              alignment: Alignment.topCenter,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 820),
+                child: EngineOptionsEditor(
+                  options: _options,
+                  enabled: !_isBusy,
+                  onChanged: (value) => setState(() => _options = value),
+                  onPickDirectory: _pickDownloadDirectory,
+                  showSpeedLimits: false,
+                  extraConnectionTiles: [
+                    _buildRpcPortTile(l10n),
+                    _buildRpcSecretTile(l10n),
+                  ],
+                  extraNetworkTiles: [_buildUpnpTile(l10n)],
+                  extraFileTiles: [
+                    _buildPathTile(
+                      l10n.sessionFilePath,
+                      _sessionPathController,
+                      helperText: l10n.sessionFilePathTip,
+                      onChanged: (value) => setState(() {
+                        _sessionPath = value.trim();
+                      }),
                     ),
-                    child: Text(l10n.reset),
-                  ),
+                    _buildPathTile(
+                      l10n.logFilePath,
+                      _logPathController,
+                      helperText: l10n.logFilePathTip,
+                      onChanged: (value) => setState(() {
+                        _logPath = value.trim();
+                      }),
+                    ),
+                  ],
+                  extraMaintenanceTiles: [
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: Icon(
+                        Icons.restart_alt,
+                        color: Theme.of(context).colorScheme.error,
+                      ),
+                      title: Text(l10n.resetSessionRecord),
+                      subtitle: Text(l10n.resetSessionRecordTip),
+                      trailing: OutlinedButton(
+                        onPressed: _isBusy ? null : _resetSessionRecord,
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: Theme.of(context).colorScheme.error,
+                        ),
+                        child: Text(l10n.reset),
+                      ),
+                    ),
+                  ],
                 ),
-              ],
+              ),
             ),
           ),
         ],

@@ -505,68 +505,65 @@ class _SettingsPageState extends State<SettingsPage>
   Widget _buildAboutContent(AppLocalizations l10n) {
     final repositoryUrl = Uri.parse(GithubIds.repositoryUrl);
     final issuesUrl = Uri.parse(GithubIds.issuesUrl);
-    return Padding(
-      padding: const EdgeInsets.all(13),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const SizedBox(height: 13),
-          Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxHeight: 47, maxWidth: 47),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(12),
-                child: Image.asset(kAppLogoAssetPath, fit: BoxFit.cover),
-              ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SizedBox(height: 13),
+        Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxHeight: 47, maxWidth: 47),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: Image.asset(kAppLogoAssetPath, fit: BoxFit.cover),
             ),
           ),
-          const SizedBox(height: 13),
-          Text(
-            '$kAppName\n'
-            '${_versionLabel.isEmpty ? l10n.versionLoading : _versionLabel}',
-            textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 15),
+        ),
+        const SizedBox(height: 13),
+        Text(
+          '$kAppName\n'
+          '${_versionLabel.isEmpty ? l10n.versionLoading : _versionLabel}',
+          textAlign: TextAlign.center,
+          style: const TextStyle(fontSize: 15),
+        ),
+        const SizedBox(height: 13),
+        SizedBox(
+          height: 77,
+          child: ListView(
+            padding: const EdgeInsets.symmetric(vertical: 13, horizontal: 7),
+            scrollDirection: Axis.horizontal,
+            children:
+                [
+                  _buildAboutActionButton(
+                    icon: Icons.code,
+                    label: l10n.sourceCode,
+                    onTap: () => _launchExternalUri(repositoryUrl),
+                  ),
+                  _buildAboutActionButton(
+                    icon: Icons.feedback_outlined,
+                    label: l10n.reportIssue,
+                    onTap: () => _launchExternalUri(issuesUrl),
+                  ),
+                  _buildAboutActionButton(
+                    icon: Icons.article_outlined,
+                    label: l10n.license,
+                    onTap: () => showLicensePage(context: context),
+                  ),
+                ].map((button) {
+                  return Padding(
+                    padding: const EdgeInsets.only(right: 13),
+                    child: button,
+                  );
+                }).toList(),
           ),
-          const SizedBox(height: 13),
-          SizedBox(
-            height: 77,
-            child: ListView(
-              padding: const EdgeInsets.symmetric(vertical: 13, horizontal: 7),
-              scrollDirection: Axis.horizontal,
-              children:
-                  [
-                    _buildAboutActionButton(
-                      icon: Icons.code,
-                      label: l10n.sourceCode,
-                      onTap: () => _launchExternalUri(repositoryUrl),
-                    ),
-                    _buildAboutActionButton(
-                      icon: Icons.feedback_outlined,
-                      label: l10n.reportIssue,
-                      onTap: () => _launchExternalUri(issuesUrl),
-                    ),
-                    _buildAboutActionButton(
-                      icon: Icons.article_outlined,
-                      label: l10n.license,
-                      onTap: () => showLicensePage(context: context),
-                    ),
-                  ].map((button) {
-                    return Padding(
-                      padding: const EdgeInsets.only(right: 13),
-                      child: button,
-                    );
-                  }).toList(),
-            ),
+        ),
+        const SizedBox(height: 13),
+        AppCard(
+          child: Padding(
+            padding: const EdgeInsets.all(13),
+            child: _buildAboutRichText(context, l10n),
           ),
-          const SizedBox(height: 13),
-          AppCard(
-            child: Padding(
-              padding: const EdgeInsets.all(13),
-              child: _buildAboutRichText(context, l10n),
-            ),
-          ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 

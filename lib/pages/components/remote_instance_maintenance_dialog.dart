@@ -211,6 +211,9 @@ class _RemoteInstanceMaintenanceDialogState
     return AlertDialog(
       title: Text(l10n.remoteStatusMaintenance),
       content: SizedBox(width: 420, child: _buildContent(l10n, theme)),
+      // AlertDialog lays its actions out in an OverflowBar, which cannot host
+      // a Spacer/Expanded; use the bar's own alignment instead.
+      actionsAlignment: MainAxisAlignment.spaceBetween,
       actions: [
         IconButton(
           tooltip: l10n.refresh,
@@ -219,7 +222,6 @@ class _RemoteInstanceMaintenanceDialogState
               ? const SizedBox(width: 18, height: 18, child: SizedLoading.small)
               : const Icon(Icons.refresh),
         ),
-        const Spacer(),
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
           child: Text(l10n.close),
@@ -301,40 +303,39 @@ class _RemoteInstanceMaintenanceDialogState
           const Divider(height: 20),
           ListTile(
             contentPadding: EdgeInsets.zero,
+            enabled: !_isBusy,
             leading: const Icon(Icons.save_outlined),
             title: Text(l10n.saveSession),
-            trailing: OutlinedButton(
-              onPressed: _isBusy ? null : _saveSession,
-              child: _isSavingSession
-                  ? const SizedBox(
-                      width: 16,
-                      height: 16,
-                      child: SizedLoading.small,
-                    )
-                  : Text(l10n.saveSession),
-            ),
+            subtitle: Text(l10n.saveSessionTip),
+            trailing: _isSavingSession
+                ? const SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: SizedLoading.small,
+                  )
+                : const Icon(Icons.chevron_right),
+            onTap: _isBusy ? null : _saveSession,
           ),
           ListTile(
             contentPadding: EdgeInsets.zero,
+            enabled: !_isBusy,
             leading: Icon(
               Icons.delete_sweep_outlined,
               color: theme.colorScheme.error,
             ),
-            title: Text(l10n.purgeDownloadResults),
-            subtitle: Text(l10n.purgeDownloadResultsTip),
-            trailing: OutlinedButton(
-              onPressed: _isBusy ? null : _purgeDownloadResults,
-              style: OutlinedButton.styleFrom(
-                foregroundColor: theme.colorScheme.error,
-              ),
-              child: _isPurgingResults
-                  ? const SizedBox(
-                      width: 16,
-                      height: 16,
-                      child: SizedLoading.small,
-                    )
-                  : Text(l10n.purgeDownloadResults),
+            title: Text(
+              l10n.purgeDownloadResults,
+              style: TextStyle(color: theme.colorScheme.error),
             ),
+            subtitle: Text(l10n.purgeDownloadResultsTip),
+            trailing: _isPurgingResults
+                ? const SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: SizedLoading.small,
+                  )
+                : Icon(Icons.chevron_right, color: theme.colorScheme.error),
+            onTap: _isBusy ? null : _purgeDownloadResults,
           ),
         ],
       ),

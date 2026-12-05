@@ -782,6 +782,12 @@ abstract class AppLocalizations {
   /// **'Save Session'**
   String get saveSession;
 
+  /// No description provided for @saveSessionTip.
+  ///
+  /// In en, this message translates to:
+  /// **'Write the current task list to the session file'**
+  String get saveSessionTip;
+
   /// No description provided for @saveSessionSuccess.
   ///
   /// In en, this message translates to:

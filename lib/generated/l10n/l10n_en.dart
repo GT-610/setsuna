@@ -391,6 +391,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get saveSession => 'Save Session';
 
   @override
+  String get saveSessionTip =>
+      'Write the current task list to the session file';
+
+  @override
   String get saveSessionSuccess => 'Session saved successfully';
 
   @override

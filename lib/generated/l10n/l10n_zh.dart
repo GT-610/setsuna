@@ -376,6 +376,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get saveSession => '保存会话';
 
   @override
+  String get saveSessionTip => '将当前任务列表写入会话文件';
+
+  @override
   String get saveSessionSuccess => '会话保存成功';
 
   @override

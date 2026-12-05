@@ -134,6 +134,7 @@
   },
   "refresh": "刷新",
   "saveSession": "保存会话",
+  "saveSessionTip": "将当前任务列表写入会话文件",
   "saveSessionSuccess": "会话保存成功",
   "saveSessionFailed": "会话保存失败",
   "saveSessionFailedWithError": "会话保存失败: {error}",
