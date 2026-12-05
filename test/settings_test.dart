@@ -253,6 +253,21 @@ void main() {
         );
       });
 
+      test('speed limit setters keep the editor maximum', () async {
+        final repository = MemorySettingsRepository(<String, dynamic>{});
+        final settings = Settings(repository: repository);
+        await settings.loadSettings();
+
+        await settings.setMaxOverallDownloadLimit(1 << 20);
+        await settings.setMaxOverallUploadLimit(-5);
+
+        expect(
+          settings.maxOverallDownloadLimit,
+          EngineOptions.maxSpeedLimitKbps,
+        );
+        expect(settings.maxOverallUploadLimit, 0);
+      });
+
       test(
         'repairs individual legacy values without resetting valid fields',
         () async {

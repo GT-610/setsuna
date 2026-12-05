@@ -830,7 +830,7 @@ class Settings extends ChangeNotifier with Loggable {
 
   /// Configured overall download limit in KB/s (0 = unlimited).
   Future<void> setMaxOverallDownloadLimit(int kiloBytesPerSecond) async {
-    final value = kiloBytesPerSecond.clamp(0, 65535).toInt();
+    final value = kiloBytesPerSecond.clamp(0, engineMaxSpeedLimitKbps).toInt();
     if (_maxOverallDownloadLimit == value) {
       return;
     }
@@ -841,7 +841,7 @@ class Settings extends ChangeNotifier with Loggable {
 
   /// Configured overall upload limit in KB/s (0 = unlimited).
   Future<void> setMaxOverallUploadLimit(int kiloBytesPerSecond) async {
-    final value = kiloBytesPerSecond.clamp(0, 65535).toInt();
+    final value = kiloBytesPerSecond.clamp(0, engineMaxSpeedLimitKbps).toInt();
     if (_maxOverallUploadLimit == value) {
       return;
     }
