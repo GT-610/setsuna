@@ -27,21 +27,28 @@ class BuiltinEngineCapabilities with Loggable {
       }
       // Aria2 Next brands its output as "Aria2 Next version 2.5.5", while
       // vanilla aria2 prints "aria2 version 1.37.0"; both spellings and the
-      // hyphenated "aria2-next" form must resolve to the same major version.
+      // hyphenated "aria2-next" form must resolve to the same version.
+      // --detach-share-only was added in Aria2 Next 2.4.2, so a bare major
+      // check would make 2.4.1 fail to start with an unknown option.
       final match = RegExp(
-        r'^aria2(?:\s+next|-next)?\s+(?:version\s+)?(\d+)\.',
+        r'^aria2(?:\s+next|-next)?\s+(?:version\s+)?(\d+(?:\.\d+)*)',
         caseSensitive: false,
         multiLine: true,
       ).firstMatch('${result.stdout}${result.stderr}');
-      final major = int.tryParse(match?.group(1) ?? '');
-      if (major == null) {
+      final parts = match?.group(1)?.split('.').map(int.tryParse).toList();
+      if (parts == null || parts.isEmpty || parts.any((part) => part == null)) {
         w(
           'Could not parse the bundled engine version; assuming vanilla '
           'aria2 for this launch',
         );
         return false;
       }
-      _supported[executable] = major >= 2;
+      final major = parts[0]!;
+      final minor = parts.length > 1 ? parts[1]! : 0;
+      final patch = parts.length > 2 ? parts[2]! : 0;
+      _supported[executable] =
+          major > 2 ||
+          (major == 2 && (minor > 4 || (minor == 4 && patch >= 2)));
     } catch (e, stackTrace) {
       w(
         'Could not probe the bundled engine version; assuming vanilla aria2',

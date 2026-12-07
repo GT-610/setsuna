@@ -243,7 +243,7 @@ void main() {
         if (calls == 1) {
           throw ProcessException('aria2c', const ['--version']);
         }
-        return ProcessResult(1, 0, 'aria2 2.0.0', '');
+        return ProcessResult(1, 0, 'aria2 2.5.0', '');
       }
 
       final capabilities = BuiltinEngineCapabilities(runProcess: runProbe);
@@ -298,6 +298,26 @@ void main() {
               'aria2-compatible users.',
           '',
         );
+      }
+
+      final capabilities = BuiltinEngineCapabilities(runProcess: runProbe);
+
+      expect(await capabilities.supportsDetachShareOnly('aria2c'), isTrue);
+    });
+
+    test('disables detach-share-only before Aria2 Next 2.4.2', () async {
+      Future<ProcessResult> runProbe(String _, List<String> _) async {
+        return ProcessResult(1, 0, 'Aria2 Next version 2.4.1', '');
+      }
+
+      final capabilities = BuiltinEngineCapabilities(runProcess: runProbe);
+
+      expect(await capabilities.supportsDetachShareOnly('aria2c'), isFalse);
+    });
+
+    test('enables detach-share-only from Aria2 Next 2.4.2', () async {
+      Future<ProcessResult> runProbe(String _, List<String> _) async {
+        return ProcessResult(1, 0, 'Aria2 Next version 2.4.2', '');
       }
 
       final capabilities = BuiltinEngineCapabilities(runProcess: runProbe);

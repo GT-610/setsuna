@@ -2,13 +2,24 @@ import Cocoa
 import Darwin
 import FlutterMacOS
 
+/// Identifies one process instance: a PID can be reused, but the executable
+/// path and start time together cannot match a different process.
+private struct EngineIdentity: Equatable {
+  let executablePath: String
+  let startSeconds: UInt64
+  let startMicroseconds: UInt64
+}
+
+// PROC_PIDTBSDINFO from <sys/proc_info.h>; C macros are not imported into Swift.
+private let procPidTbsdInfo: Int32 = 3
+
 @main
 class AppDelegate: FlutterAppDelegate {
   private var pendingLaunchUrls: [String] = []
   private var methodChannel: FlutterMethodChannel?
   private var dartIsReady = false
   private var managedEnginePid: pid_t = 0
-  private var managedEnginePath = ""
+  private var managedEngineIdentity: EngineIdentity?
 
   override func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
     return true
@@ -101,28 +112,44 @@ class AppDelegate: FlutterAppDelegate {
   // MARK: - Built-in engine lifecycle
 
   func attachEngine(pid: pid_t) -> Bool {
-    guard let path = processPath(pid: pid) else {
+    guard let identity = engineIdentity(pid: pid) else {
       return false
     }
     managedEnginePid = pid
-    managedEnginePath = path
+    managedEngineIdentity = identity
     return true
   }
 
   private func stopManagedEngine() {
     let pid = managedEnginePid
-    guard pid > 0 else {
+    guard pid > 0, let expected = managedEngineIdentity else {
       return
     }
-    let expectedPath = managedEnginePath
     managedEnginePid = 0
-    managedEnginePath = ""
-    // Guard against a recycled PID: only signal the process if it still runs
-    // the executable recorded when the engine was started.
-    guard processPath(pid: pid) == expectedPath else {
+    managedEngineIdentity = nil
+    // Guard against a recycled PID: require both the executable path and the
+    // start time recorded when the engine was attached.
+    guard engineIdentity(pid: pid) == expected else {
       return
     }
     _ = kill(pid, SIGTERM)
+  }
+
+  private func engineIdentity(pid: pid_t) -> EngineIdentity? {
+    guard let path = processPath(pid: pid) else {
+      return nil
+    }
+    var info = proc_bsdinfo()
+    let size = MemoryLayout<proc_bsdinfo>.size
+    let result = proc_pidinfo(pid, procPidTbsdInfo, 0, &info, Int32(size))
+    guard result == Int32(size) else {
+      return nil
+    }
+    return EngineIdentity(
+      executablePath: path,
+      startSeconds: info.pbi_start_tvsec,
+      startMicroseconds: info.pbi_start_tvusec
+    )
   }
 
   private func processPath(pid: pid_t) -> String? {
