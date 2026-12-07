@@ -25,8 +25,11 @@ class BuiltinEngineCapabilities with Loggable {
         );
         return false;
       }
+      // Aria2 Next brands its output as "Aria2 Next version 2.5.5", while
+      // vanilla aria2 prints "aria2 version 1.37.0"; both spellings and the
+      // hyphenated "aria2-next" form must resolve to the same major version.
       final match = RegExp(
-        r'^aria2(?:-next)?(?:\s+version)?\s+(\d+)\.',
+        r'^aria2(?:\s+next|-next)?\s+(?:version\s+)?(\d+)\.',
         caseSensitive: false,
         multiLine: true,
       ).firstMatch('${result.stdout}${result.stderr}');

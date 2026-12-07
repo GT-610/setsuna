@@ -288,6 +288,23 @@ void main() {
       expect(await capabilities.supportsDetachShareOnly('aria2c'), isTrue);
     });
 
+    test('recognizes Aria2 Next branded version output', () async {
+      Future<ProcessResult> runProbe(String _, List<String> _) async {
+        return ProcessResult(
+          1,
+          0,
+          'Aria2 Next version 2.5.5\n'
+              'Maintained since 2026 by AnInsomniacy for Motrix Next and '
+              'aria2-compatible users.',
+          '',
+        );
+      }
+
+      final capabilities = BuiltinEngineCapabilities(runProcess: runProbe);
+
+      expect(await capabilities.supportsDetachShareOnly('aria2c'), isTrue);
+    });
+
     test('recovery arguments isolate port, session, and log paths', () async {
       final directory = await Directory.systemTemp.createTemp(
         'setsuna-recovery-args-',
