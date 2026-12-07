@@ -969,7 +969,12 @@ class _StatusBar extends StatelessWidget {
       elevation: 0,
       color: colorScheme.surfaceContainerLowest,
       padding: EdgeInsets.zero,
-      child: _StatusBarContent(onOpenInstancePage: onOpenInstancePage),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          border: Border(top: BorderSide(color: colorScheme.outlineVariant)),
+        ),
+        child: _StatusBarContent(onOpenInstancePage: onOpenInstancePage),
+      ),
     );
   }
 }

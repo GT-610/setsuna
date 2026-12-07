@@ -801,7 +801,7 @@ class DownloadPageState extends State<DownloadPage>
         const SizedBox(width: 4),
         FilledButton.icon(
           onPressed: () => _showAddTaskDialog(context),
-          icon: const Icon(Icons.add, size: 18),
+          icon: Icon(Icons.add, size: 18, color: theme.colorScheme.onPrimary),
           label: Text(l10n.addTask),
         ),
         const SizedBox(width: 8),
