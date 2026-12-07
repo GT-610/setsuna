@@ -143,6 +143,39 @@ class MainFlutterWindow: NSWindow {
       }
     }
 
+    FlutterMethodChannel(
+      name: "setsuna/process_lifecycle",
+      binaryMessenger: flutterViewController.engine.binaryMessenger
+    ).setMethodCallHandler { call, result in
+      guard call.method == "attachProcess" else {
+        result(FlutterMethodNotImplemented)
+        return
+      }
+      guard let arguments = call.arguments as? [String: Any],
+            let pidNumber = arguments["pid"] as? NSNumber,
+            pidNumber.int32Value > 0 else {
+        result(
+          FlutterError(
+            code: "invalid_arguments",
+            message: "Expected a positive process id.",
+            details: nil
+          )
+        )
+        return
+      }
+      guard let appDelegate = NSApp.delegate as? AppDelegate else {
+        result(
+          FlutterError(
+            code: "app_unavailable",
+            message: "The application delegate is unavailable.",
+            details: nil
+          )
+        )
+        return
+      }
+      result(appDelegate.attachEngine(pid: pid_t(pidNumber.int32Value)))
+    }
+
     RegisterGeneratedPlugins(registry: flutterViewController)
 
     super.awakeFromNib()

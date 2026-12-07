@@ -1,4 +1,5 @@
 import Cocoa
+import Darwin
 import FlutterMacOS
 
 @main
@@ -6,6 +7,8 @@ class AppDelegate: FlutterAppDelegate {
   private var pendingLaunchUrls: [String] = []
   private var methodChannel: FlutterMethodChannel?
   private var dartIsReady = false
+  private var managedEnginePid: pid_t = 0
+  private var managedEnginePath = ""
 
   override func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
     return true
@@ -13,6 +16,16 @@ class AppDelegate: FlutterAppDelegate {
 
   override func applicationSupportsSecureRestorableState(_ app: NSApplication) -> Bool {
     return true
+  }
+
+  /// AppKit terminates the process without giving Dart a chance to finish
+  /// asynchronous work, so Cmd+Q (and AppleScript/`osascript quit`) used to
+  /// leave the bundled aria2 process running. Stop it synchronously here; the
+  /// Dart quit path remains responsible for persisting the session when the
+  /// user quits from the tray.
+  override func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+    stopManagedEngine()
+    return .terminateNow
   }
 
   override func applicationDidFinishLaunching(_ notification: Notification) {
@@ -83,5 +96,43 @@ class AppDelegate: FlutterAppDelegate {
     for url in urls {
       channel.invokeMethod("onLaunchUrl", arguments: url)
     }
+  }
+
+  // MARK: - Built-in engine lifecycle
+
+  func attachEngine(pid: pid_t) -> Bool {
+    guard let path = processPath(pid: pid) else {
+      return false
+    }
+    managedEnginePid = pid
+    managedEnginePath = path
+    return true
+  }
+
+  private func stopManagedEngine() {
+    let pid = managedEnginePid
+    guard pid > 0 else {
+      return
+    }
+    let expectedPath = managedEnginePath
+    managedEnginePid = 0
+    managedEnginePath = ""
+    // Guard against a recycled PID: only signal the process if it still runs
+    // the executable recorded when the engine was started.
+    guard processPath(pid: pid) == expectedPath else {
+      return
+    }
+    _ = kill(pid, SIGTERM)
+  }
+
+  private func processPath(pid: pid_t) -> String? {
+    // PROC_PIDPATHINFO_MAXSIZE is a C macro and is not imported into Swift;
+    // it is defined as 4 * MAXPATHLEN in libproc.h.
+    var buffer = [CChar](repeating: 0, count: 4 * Int(MAXPATHLEN))
+    let length = proc_pidpath(pid, &buffer, UInt32(buffer.count))
+    guard length > 0 else {
+      return nil
+    }
+    return String(cString: buffer)
   }
 }
