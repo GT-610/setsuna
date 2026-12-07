@@ -147,6 +147,7 @@ class _InstanceCardState extends State<InstanceCard> {
         mainAxisSize: MainAxisSize.min,
         children: [
           _buildPrimaryAction(l10n, status),
+          const SizedBox(width: 2),
           ..._buildInlineActions(l10n, isConnected),
         ],
       ),
@@ -220,12 +221,7 @@ class _InstanceCardState extends State<InstanceCard> {
       tooltip: tooltip,
       onPressed: onPressed,
       icon: Icon(icon, size: 18, color: color),
-      style: IconButton.styleFrom(
-        visualDensity: VisualDensity.compact,
-        padding: EdgeInsets.zero,
-        minimumSize: const Size(32, 32),
-        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-      ),
+      style: _actionButtonStyle,
     );
   }
 
@@ -282,39 +278,48 @@ class _InstanceCardState extends State<InstanceCard> {
   }
 
   Widget _buildPrimaryAction(AppLocalizations l10n, ConnectionStatus status) {
-    final (label, onPressed, busy) = switch (status) {
+    final (label, icon, onPressed, busy) = switch (status) {
       ConnectionStatus.disconnected => (
         _isBuiltin ? l10n.builtinEngineStart : l10n.connect,
+        _isBuiltin ? Icons.play_arrow_rounded : Icons.link,
         true,
         false,
       ),
       ConnectionStatus.connecting || ConnectionStatus.reconnecting => (
         _isBuiltin ? l10n.builtinEngineStarting : l10n.connecting,
+        Icons.sync,
         false,
         true,
       ),
-      ConnectionStatus.connected => (l10n.disconnect, true, false),
-      ConnectionStatus.failed => (l10n.retry, true, false),
+      ConnectionStatus.connected => (
+        l10n.disconnect,
+        _isBuiltin ? Icons.power_settings_new : Icons.link_off,
+        true,
+        false,
+      ),
+      ConnectionStatus.failed => (l10n.retry, Icons.refresh, true, false),
     };
 
-    return TextButton(
+    return IconButton(
+      tooltip: label,
       onPressed: onPressed
           ? () => widget.onToggleConnection(widget.instance)
           : null,
-      child: busy
-          ? Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const SizedBox(
-                  width: 12,
-                  height: 12,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                ),
-                const SizedBox(width: 6),
-                Text(label),
-              ],
+      icon: busy
+          ? const SizedBox(
+              width: 16,
+              height: 16,
+              child: CircularProgressIndicator(strokeWidth: 2),
             )
-          : Text(label),
+          : Icon(icon, size: 18, color: Theme.of(context).colorScheme.primary),
+      style: _actionButtonStyle,
     );
   }
+
+  static final ButtonStyle _actionButtonStyle = IconButton.styleFrom(
+    visualDensity: VisualDensity.compact,
+    padding: EdgeInsets.zero,
+    minimumSize: const Size(32, 32),
+    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+  );
 }
