@@ -13,8 +13,7 @@ import '../../builtin_instance_settings_page.dart';
 /// One instance row.
 ///
 /// A plain [ListTile]: status icon, name, connection detail, one primary
-/// action and an overflow menu. Rare actions (settings, maintenance, edit,
-/// delete) live in the menu instead of a row of seven icons.
+/// action, and the remaining actions as inline icon buttons with tooltips.
 class InstanceCard extends StatefulWidget {
   final Aria2Instance instance;
   final bool isChecking;
@@ -40,8 +39,6 @@ class InstanceCard extends StatefulWidget {
   @override
   State<InstanceCard> createState() => _InstanceCardState();
 }
-
-enum _InstanceMenuAction { settings, maintenance, check, edit, delete }
 
 class _InstanceCardState extends State<InstanceCard> {
   bool get _isBuiltin => widget.instance.type == InstanceType.builtin;
@@ -150,97 +147,82 @@ class _InstanceCardState extends State<InstanceCard> {
         mainAxisSize: MainAxisSize.min,
         children: [
           _buildPrimaryAction(l10n, status),
-          PopupMenuButton<_InstanceMenuAction>(
-            tooltip: l10n.moreActions,
-            onSelected: _handleMenuAction,
-            itemBuilder: (context) => [
-              if (_isBuiltin)
-                PopupMenuItem(
-                  value: _InstanceMenuAction.settings,
-                  child: ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: const Icon(Icons.settings_outlined),
-                    title: Text(l10n.settings),
-                  ),
-                )
-              else ...[
-                PopupMenuItem(
-                  value: _InstanceMenuAction.settings,
-                  enabled: isConnected,
-                  child: ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: const Icon(Icons.tune),
-                    title: Text(l10n.remoteAria2Settings),
-                  ),
-                ),
-                PopupMenuItem(
-                  value: _InstanceMenuAction.maintenance,
-                  enabled: isConnected,
-                  child: ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: const Icon(Icons.monitor_heart_outlined),
-                    title: Text(l10n.remoteStatusMaintenance),
-                  ),
-                ),
-              ],
-              PopupMenuItem(
-                value: _InstanceMenuAction.check,
-                enabled: !widget.isChecking,
-                child: ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.wifi_find_outlined),
-                  title: Text(l10n.check),
-                ),
-              ),
-              if (!_isBuiltin) ...[
-                const PopupMenuDivider(),
-                PopupMenuItem(
-                  value: _InstanceMenuAction.edit,
-                  child: ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: const Icon(Icons.edit_outlined),
-                    title: Text(l10n.editConnectionProfile),
-                  ),
-                ),
-                PopupMenuItem(
-                  value: _InstanceMenuAction.delete,
-                  child: ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: Icon(
-                      Icons.delete_outline,
-                      color: colorScheme.error,
-                    ),
-                    title: Text(
-                      l10n.delete,
-                      style: TextStyle(color: colorScheme.error),
-                    ),
-                  ),
-                ),
-              ],
-            ],
-          ),
+          const SizedBox(width: 2),
+          ..._buildInlineActions(l10n, isConnected),
         ],
       ),
     );
   }
 
-  void _handleMenuAction(_InstanceMenuAction action) {
-    switch (action) {
-      case _InstanceMenuAction.settings:
-        if (_isBuiltin) {
-          _openBuiltinSettings(context);
-        } else {
-          widget.onOpenRemoteSettings(widget.instance);
-        }
-      case _InstanceMenuAction.maintenance:
-        widget.onOpenRemoteStatus(widget.instance);
-      case _InstanceMenuAction.check:
-        widget.onCheckStatus(widget.instance);
-      case _InstanceMenuAction.edit:
-        widget.onEdit(widget.instance);
-      case _InstanceMenuAction.delete:
-        widget.onDelete(widget.instance);
+  List<Widget> _buildInlineActions(AppLocalizations l10n, bool isConnected) {
+    final checkEnabled = !widget.isChecking;
+    if (_isBuiltin) {
+      // The built-in engine reports live availability, so a manual check
+      // would only repeat what the row and status bar already show.
+      return [
+        _buildActionButton(
+          icon: Icons.settings_outlined,
+          tooltip: l10n.settings,
+          onPressed: () => _openBuiltinSettings(context),
+        ),
+      ];
     }
+    return [
+      _buildActionButton(
+        icon: Icons.tune,
+        tooltip: l10n.remoteAria2Settings,
+        onPressed: isConnected
+            ? () => widget.onOpenRemoteSettings(widget.instance)
+            : null,
+      ),
+      _buildActionButton(
+        icon: Icons.monitor_heart_outlined,
+        tooltip: l10n.remoteStatusMaintenance,
+        onPressed: isConnected
+            ? () => widget.onOpenRemoteStatus(widget.instance)
+            : null,
+      ),
+      _buildActionButton(
+        icon: Icons.wifi_find_outlined,
+        tooltip: l10n.check,
+        onPressed: checkEnabled
+            ? () => widget.onCheckStatus(widget.instance)
+            : null,
+      ),
+      SizedBox(
+        height: 20,
+        child: VerticalDivider(
+          width: 9,
+          thickness: 1,
+          color: Theme.of(context).colorScheme.outlineVariant,
+        ),
+      ),
+      _buildActionButton(
+        icon: Icons.edit_outlined,
+        tooltip: l10n.editConnectionProfile,
+        onPressed: () => widget.onEdit(widget.instance),
+      ),
+      _buildActionButton(
+        icon: Icons.delete_outline,
+        tooltip: l10n.delete,
+        onPressed: () => widget.onDelete(widget.instance),
+        color: Theme.of(context).colorScheme.error,
+      ),
+    ];
+  }
+
+  Widget _buildActionButton({
+    required IconData icon,
+    required String tooltip,
+    required VoidCallback? onPressed,
+    Color? color,
+  }) {
+    return IconButton(
+      tooltip: tooltip,
+      onPressed: onPressed,
+      icon: Icon(icon, size: 18, color: color),
+      style: _actionButtonStyle,
+    );
   }
 
   String _remoteStatusLabel(AppLocalizations l10n, ConnectionStatus status) {
@@ -296,39 +278,48 @@ class _InstanceCardState extends State<InstanceCard> {
   }
 
   Widget _buildPrimaryAction(AppLocalizations l10n, ConnectionStatus status) {
-    final (label, onPressed, busy) = switch (status) {
+    final (label, icon, onPressed, busy) = switch (status) {
       ConnectionStatus.disconnected => (
         _isBuiltin ? l10n.builtinEngineStart : l10n.connect,
+        _isBuiltin ? Icons.play_arrow_rounded : Icons.link,
         true,
         false,
       ),
       ConnectionStatus.connecting || ConnectionStatus.reconnecting => (
         _isBuiltin ? l10n.builtinEngineStarting : l10n.connecting,
+        Icons.sync,
         false,
         true,
       ),
-      ConnectionStatus.connected => (l10n.disconnect, true, false),
-      ConnectionStatus.failed => (l10n.retry, true, false),
+      ConnectionStatus.connected => (
+        l10n.disconnect,
+        _isBuiltin ? Icons.power_settings_new : Icons.link_off,
+        true,
+        false,
+      ),
+      ConnectionStatus.failed => (l10n.retry, Icons.refresh, true, false),
     };
 
-    return TextButton(
+    return IconButton(
+      tooltip: label,
       onPressed: onPressed
           ? () => widget.onToggleConnection(widget.instance)
           : null,
-      child: busy
-          ? Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const SizedBox(
-                  width: 12,
-                  height: 12,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                ),
-                const SizedBox(width: 6),
-                Text(label),
-              ],
+      icon: busy
+          ? const SizedBox(
+              width: 16,
+              height: 16,
+              child: CircularProgressIndicator(strokeWidth: 2),
             )
-          : Text(label),
+          : Icon(icon, size: 18, color: Theme.of(context).colorScheme.primary),
+      style: _actionButtonStyle,
     );
   }
+
+  static final ButtonStyle _actionButtonStyle = IconButton.styleFrom(
+    visualDensity: VisualDensity.compact,
+    padding: EdgeInsets.zero,
+    minimumSize: const Size(32, 32),
+    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+  );
 }

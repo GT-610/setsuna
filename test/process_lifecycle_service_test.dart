@@ -24,6 +24,7 @@ void main() {
       final service = ProcessLifecycleService(
         channel: channel,
         isWindows: false,
+        isMacOS: false,
       );
 
       expect(await service.canManageBuiltinProcess(), isTrue);
@@ -39,6 +40,24 @@ void main() {
       expect(called, isFalse);
     },
   );
+
+  test('attaches the built-in engine on macOS', () async {
+    final calls = <MethodCall>[];
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      calls.add(call);
+      return call.method == 'attachProcess' ? true : null;
+    });
+    final service = ProcessLifecycleService(
+      channel: channel,
+      isWindows: false,
+      isMacOS: true,
+    );
+
+    expect(await service.attachToAppLifecycle(456), isTrue);
+    expect(calls, hasLength(1));
+    expect(calls.single.method, 'attachProcess');
+    expect(calls.single.arguments, <String, Object>{'pid': 456});
+  });
 
   test(
     'forwards Windows process lifecycle calls with typed arguments',

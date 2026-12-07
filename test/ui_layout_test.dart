@@ -143,6 +143,14 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
+
+    // AppBar's action IconTheme must not tint the filled add button; the
+    // icon has to match the button's onPrimary foreground.
+    final addIcon = tester.widget<Icon>(find.byIcon(Icons.add));
+    final colorScheme = Theme.of(
+      tester.element(find.byType(InstancePage)),
+    ).colorScheme;
+    expect(addIcon.color, colorScheme.onPrimary);
   });
 
   testWidgets('add task dialog lays out at 900px', (tester) async {
