@@ -13,8 +13,7 @@ import '../../builtin_instance_settings_page.dart';
 /// One instance row.
 ///
 /// A plain [ListTile]: status icon, name, connection detail, one primary
-/// action and an overflow menu. Rare actions (settings, maintenance, edit,
-/// delete) live in the menu instead of a row of seven icons.
+/// action, and the remaining actions as inline icon buttons with tooltips.
 class InstanceCard extends StatefulWidget {
   final Aria2Instance instance;
   final bool isChecking;
@@ -40,8 +39,6 @@ class InstanceCard extends StatefulWidget {
   @override
   State<InstanceCard> createState() => _InstanceCardState();
 }
-
-enum _InstanceMenuAction { settings, maintenance, check, edit, delete }
 
 class _InstanceCardState extends State<InstanceCard> {
   bool get _isBuiltin => widget.instance.type == InstanceType.builtin;
@@ -150,97 +147,91 @@ class _InstanceCardState extends State<InstanceCard> {
         mainAxisSize: MainAxisSize.min,
         children: [
           _buildPrimaryAction(l10n, status),
-          PopupMenuButton<_InstanceMenuAction>(
-            tooltip: l10n.moreActions,
-            onSelected: _handleMenuAction,
-            itemBuilder: (context) => [
-              if (_isBuiltin)
-                PopupMenuItem(
-                  value: _InstanceMenuAction.settings,
-                  child: ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: const Icon(Icons.settings_outlined),
-                    title: Text(l10n.settings),
-                  ),
-                )
-              else ...[
-                PopupMenuItem(
-                  value: _InstanceMenuAction.settings,
-                  enabled: isConnected,
-                  child: ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: const Icon(Icons.tune),
-                    title: Text(l10n.remoteAria2Settings),
-                  ),
-                ),
-                PopupMenuItem(
-                  value: _InstanceMenuAction.maintenance,
-                  enabled: isConnected,
-                  child: ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: const Icon(Icons.monitor_heart_outlined),
-                    title: Text(l10n.remoteStatusMaintenance),
-                  ),
-                ),
-              ],
-              PopupMenuItem(
-                value: _InstanceMenuAction.check,
-                enabled: !widget.isChecking,
-                child: ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.wifi_find_outlined),
-                  title: Text(l10n.check),
-                ),
-              ),
-              if (!_isBuiltin) ...[
-                const PopupMenuDivider(),
-                PopupMenuItem(
-                  value: _InstanceMenuAction.edit,
-                  child: ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: const Icon(Icons.edit_outlined),
-                    title: Text(l10n.editConnectionProfile),
-                  ),
-                ),
-                PopupMenuItem(
-                  value: _InstanceMenuAction.delete,
-                  child: ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: Icon(
-                      Icons.delete_outline,
-                      color: colorScheme.error,
-                    ),
-                    title: Text(
-                      l10n.delete,
-                      style: TextStyle(color: colorScheme.error),
-                    ),
-                  ),
-                ),
-              ],
-            ],
-          ),
+          ..._buildInlineActions(l10n, isConnected),
         ],
       ),
     );
   }
 
-  void _handleMenuAction(_InstanceMenuAction action) {
-    switch (action) {
-      case _InstanceMenuAction.settings:
-        if (_isBuiltin) {
-          _openBuiltinSettings(context);
-        } else {
-          widget.onOpenRemoteSettings(widget.instance);
-        }
-      case _InstanceMenuAction.maintenance:
-        widget.onOpenRemoteStatus(widget.instance);
-      case _InstanceMenuAction.check:
-        widget.onCheckStatus(widget.instance);
-      case _InstanceMenuAction.edit:
-        widget.onEdit(widget.instance);
-      case _InstanceMenuAction.delete:
-        widget.onDelete(widget.instance);
+  List<Widget> _buildInlineActions(AppLocalizations l10n, bool isConnected) {
+    final checkEnabled = !widget.isChecking;
+    if (_isBuiltin) {
+      return [
+        _buildActionButton(
+          icon: Icons.settings_outlined,
+          tooltip: l10n.settings,
+          onPressed: () => _openBuiltinSettings(context),
+        ),
+        _buildActionButton(
+          icon: Icons.wifi_find_outlined,
+          tooltip: l10n.check,
+          onPressed: checkEnabled
+              ? () => widget.onCheckStatus(widget.instance)
+              : null,
+        ),
+      ];
     }
+    return [
+      _buildActionButton(
+        icon: Icons.tune,
+        tooltip: l10n.remoteAria2Settings,
+        onPressed: isConnected
+            ? () => widget.onOpenRemoteSettings(widget.instance)
+            : null,
+      ),
+      _buildActionButton(
+        icon: Icons.monitor_heart_outlined,
+        tooltip: l10n.remoteStatusMaintenance,
+        onPressed: isConnected
+            ? () => widget.onOpenRemoteStatus(widget.instance)
+            : null,
+      ),
+      _buildActionButton(
+        icon: Icons.wifi_find_outlined,
+        tooltip: l10n.check,
+        onPressed: checkEnabled
+            ? () => widget.onCheckStatus(widget.instance)
+            : null,
+      ),
+      SizedBox(
+        height: 20,
+        child: VerticalDivider(
+          width: 9,
+          thickness: 1,
+          color: Theme.of(context).colorScheme.outlineVariant,
+        ),
+      ),
+      _buildActionButton(
+        icon: Icons.edit_outlined,
+        tooltip: l10n.editConnectionProfile,
+        onPressed: () => widget.onEdit(widget.instance),
+      ),
+      _buildActionButton(
+        icon: Icons.delete_outline,
+        tooltip: l10n.delete,
+        onPressed: () => widget.onDelete(widget.instance),
+        color: Theme.of(context).colorScheme.error,
+      ),
+    ];
+  }
+
+  Widget _buildActionButton({
+    required IconData icon,
+    required String tooltip,
+    required VoidCallback? onPressed,
+    Color? color,
+  }) {
+    return IconButton(
+      tooltip: tooltip,
+      onPressed: onPressed,
+      icon: Icon(icon, size: 18, color: color),
+      style: IconButton.styleFrom(
+        visualDensity: VisualDensity.compact,
+        padding: EdgeInsets.zero,
+        minimumSize: const Size(32, 32),
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      ),
+    );
   }
 
   String _remoteStatusLabel(AppLocalizations l10n, ConnectionStatus status) {
