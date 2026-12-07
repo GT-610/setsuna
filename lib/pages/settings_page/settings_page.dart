@@ -362,55 +362,50 @@ class _SettingsPageState extends State<SettingsPage>
           value: settings.autoStart,
           onChanged: (value) => _setRunAtStartupPreference(value, settings),
         ),
-        AppCard(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                ListTile(
-                  title: Text(l10n.runMode, style: theme.textTheme.bodyLarge),
-                  subtitle: Text(
-                    _runModeDescription(settings.runMode, l10n),
-                    style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
-                  ),
-                  contentPadding: EdgeInsets.zero,
-                ),
-                Padding(
-                  padding: const EdgeInsets.only(top: 8),
-                  child: Align(
-                    alignment: Alignment.centerLeft,
-                    child: SegmentedButton<AppRunMode>(
-                      segments: [
-                        ButtonSegment(
-                          value: AppRunMode.standard,
-                          label: Text(l10n.runModeStandard),
-                        ),
-                        ButtonSegment(
-                          value: AppRunMode.tray,
-                          label: Text(l10n.runModeTray),
-                        ),
-                        ButtonSegment(
-                          value: AppRunMode.hideTray,
-                          label: Text(l10n.runModeHideTray),
-                        ),
-                      ],
-                      selected: {settings.runMode},
-                      onSelectionChanged: (selection) async {
-                        if (selection.isEmpty) {
-                          return;
-                        }
-                        await _runSettingAction(
-                          () => settings.setRunMode(selection.first),
-                          l10n.saveSettingsFailed,
-                        );
-                      },
-                    ),
-                  ),
-                ),
-              ],
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(l10n.runMode),
+              subtitle: Text(
+                _runModeDescription(settings.runMode, l10n),
+                style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
+              ),
             ),
-          ),
+            Padding(
+              padding: const EdgeInsets.only(top: 4, bottom: 8),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: SegmentedButton<AppRunMode>(
+                  segments: [
+                    ButtonSegment(
+                      value: AppRunMode.standard,
+                      label: Text(l10n.runModeStandard),
+                    ),
+                    ButtonSegment(
+                      value: AppRunMode.tray,
+                      label: Text(l10n.runModeTray),
+                    ),
+                    ButtonSegment(
+                      value: AppRunMode.hideTray,
+                      label: Text(l10n.runModeHideTray),
+                    ),
+                  ],
+                  selected: {settings.runMode},
+                  onSelectionChanged: (selection) async {
+                    if (selection.isEmpty) {
+                      return;
+                    }
+                    await _runSettingAction(
+                      () => settings.setRunMode(selection.first),
+                      l10n.saveSettingsFailed,
+                    );
+                  },
+                ),
+              ),
+            ),
+          ],
         ),
         _buildSwitchTile(
           title: l10n.showTraySpeed,
