@@ -156,18 +156,13 @@ class _InstanceCardState extends State<InstanceCard> {
   List<Widget> _buildInlineActions(AppLocalizations l10n, bool isConnected) {
     final checkEnabled = !widget.isChecking;
     if (_isBuiltin) {
+      // The built-in engine reports live availability, so a manual check
+      // would only repeat what the row and status bar already show.
       return [
         _buildActionButton(
           icon: Icons.settings_outlined,
           tooltip: l10n.settings,
           onPressed: () => _openBuiltinSettings(context),
-        ),
-        _buildActionButton(
-          icon: Icons.wifi_find_outlined,
-          tooltip: l10n.check,
-          onPressed: checkEnabled
-              ? () => widget.onCheckStatus(widget.instance)
-              : null,
         ),
       ];
     }

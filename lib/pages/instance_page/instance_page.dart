@@ -52,7 +52,12 @@ class _InstancePageState extends State<InstancePage>
           IconButton.filled(
             tooltip: l10n.addInstanceTooltip,
             onPressed: () => _openInstanceDialog(),
-            icon: const Icon(Icons.add),
+            // AppBar's action IconTheme otherwise leaks into IconButton's
+            // theme style and tints the plus with onSurfaceVariant.
+            icon: Icon(
+              Icons.add,
+              color: Theme.of(context).colorScheme.onPrimary,
+            ),
           ),
           const SizedBox(width: 8),
         ],
