@@ -30,7 +30,10 @@ void main(List<String> args) async {
     case SingleInstanceAcquireResult.acquired:
       await _initializeApplication(singleInstanceService);
     case SingleInstanceAcquireResult.existingInstanceActivated:
-      return;
+      // macOS keeps the NSApplication run loop alive after `main` returns, so
+      // a secondary launch would otherwise stay around as an empty process.
+      // The primary has already acknowledged the activation request here.
+      exit(0);
     case SingleInstanceAcquireResult.unconfirmedConflict:
       final logger = taggedLogger('Main');
       logger.e('Unable to confirm ownership of the single-instance server');
