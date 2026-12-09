@@ -182,6 +182,7 @@ class MainFlutterWindow: NSWindow {
     ).setMethodCallHandler { call, result in
       switch call.method {
       case "launchAtStartupIsEnabled":
+        LoginItem.removeStaleRegistration()
         result(LoginItem.isEnabled)
       case "launchAtStartupSetEnabled":
         guard let arguments = call.arguments as? [String: Any],

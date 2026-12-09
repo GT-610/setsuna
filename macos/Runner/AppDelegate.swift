@@ -40,6 +40,9 @@ class AppDelegate: FlutterAppDelegate {
   }
 
   override func applicationWillFinishLaunching(_ notification: Notification) {
+    // Flutter replaces the APP_NAME placeholder in the application menu here.
+    super.applicationWillFinishLaunching(notification)
+
     // Install the URL handler before the app finishes launching: a cold start
     // from a browser sends the magnet/thunder event before any window exists.
     // The event is queued here and delivered once Dart calls `protocolReady`.

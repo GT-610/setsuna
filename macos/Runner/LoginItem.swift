@@ -57,6 +57,24 @@ enum LoginItem {
     return arguments.last == bundlePath
   }
 
+  /// Drops a registration that points at a different bundle path. This is
+  /// called before reporting status so a moved app can recover even when the
+  /// user is turning the setting off.
+  static func removeStaleRegistration() {
+    removeStaleRegistration(
+      agentURL: defaultAgentURL,
+      bundlePath: currentBundlePath
+    )
+  }
+
+  static func removeStaleRegistration(agentURL: URL, bundlePath: String) {
+    guard FileManager.default.fileExists(atPath: agentURL.path),
+          !isEnabled(agentURL: agentURL, bundlePath: bundlePath) else {
+      return
+    }
+    try? FileManager.default.removeItem(at: agentURL)
+  }
+
   static func setEnabled(_ enabled: Bool) throws {
     try setEnabled(
       enabled,
