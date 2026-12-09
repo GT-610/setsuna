@@ -176,6 +176,8 @@ class MainFlutterWindow: NSWindow {
       result(appDelegate.attachEngine(pid: pid_t(pidNumber.int32Value)))
     }
 
+    (NSApp.delegate as? AppDelegate)?.attachProtocolChannel(for: self)
+
     RegisterGeneratedPlugins(registry: flutterViewController)
 
     super.awakeFromNib()
