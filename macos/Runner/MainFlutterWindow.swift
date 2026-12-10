@@ -176,6 +176,55 @@ class MainFlutterWindow: NSWindow {
       result(appDelegate.attachEngine(pid: pid_t(pidNumber.int32Value)))
     }
 
+    FlutterMethodChannel(
+      name: "launch_at_startup",
+      binaryMessenger: flutterViewController.engine.binaryMessenger
+    ).setMethodCallHandler { call, result in
+      switch call.method {
+      case "launchAtStartupIsEnabled":
+        do {
+          try LoginItem.removeStaleRegistration()
+          result(LoginItem.isEnabled)
+        } catch {
+          result(
+            FlutterError(
+              code: "login_item_cleanup_failed",
+              message: "\(error)",
+              details: nil
+            )
+          )
+        }
+      case "launchAtStartupSetEnabled":
+        guard let arguments = call.arguments as? [String: Any],
+              let enabled = arguments["setEnabledValue"] as? Bool else {
+          result(
+            FlutterError(
+              code: "invalid_arguments",
+              message: "Expected a setEnabledValue boolean.",
+              details: nil
+            )
+          )
+          return
+        }
+        do {
+          try LoginItem.setEnabled(enabled)
+          result(nil)
+        } catch {
+          result(
+            FlutterError(
+              code: "login_item_failed",
+              message: "\(error)",
+              details: nil
+            )
+          )
+        }
+      default:
+        result(FlutterMethodNotImplemented)
+      }
+    }
+
+    (NSApp.delegate as? AppDelegate)?.attachProtocolChannel(for: self)
+
     RegisterGeneratedPlugins(registry: flutterViewController)
 
     super.awakeFromNib()

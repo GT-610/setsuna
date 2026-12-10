@@ -71,7 +71,15 @@ class ProtocolIntegrationService with Loggable {
   /// Queues a URI that arrived through a secondary process (for example a
   /// Linux desktop association while Setsuna is already running).
   void enqueueExternalUri(String rawValue) {
-    _enqueueLaunchUri(rawValue);
+    final normalized = normalizeIncomingUri(rawValue);
+    if (normalized == null) {
+      return;
+    }
+    i(
+      'Queued a ${Uri.parse(normalized).scheme} launch URI forwarded by '
+      'another process',
+    );
+    _enqueueLaunchUri(normalized);
   }
 
   String? takePendingLaunchUri() {
