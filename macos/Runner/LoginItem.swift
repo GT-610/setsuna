@@ -42,13 +42,7 @@ enum LoginItem {
   }
 
   static func isEnabled(agentURL: URL, bundlePath: String) -> Bool {
-    guard let data = try? Data(contentsOf: agentURL),
-          let propertyList = try? PropertyListSerialization.propertyList(
-            from: data,
-            options: [],
-            format: nil
-          ),
-          let plist = propertyList as? [String: Any],
+    guard let plist = readPlist(at: agentURL),
           let arguments = plist["ProgramArguments"] as? [String] else {
       return false
     }
@@ -57,22 +51,46 @@ enum LoginItem {
     return arguments.last == bundlePath
   }
 
+  private static func readPlist(at url: URL) -> [String: Any]? {
+    guard let data = try? Data(contentsOf: url),
+          let propertyList = try? PropertyListSerialization.propertyList(
+            from: data,
+            options: [],
+            format: nil
+          ),
+          let plist = propertyList as? [String: Any] else {
+      return nil
+    }
+    return plist
+  }
+
   /// Drops a registration that points at a different bundle path. This is
   /// called before reporting status so a moved app can recover even when the
   /// user is turning the setting off.
-  static func removeStaleRegistration() {
-    removeStaleRegistration(
+  ///
+  /// Only a readable plist with a confirmed different path is removed. A read
+  /// failure cannot prove the registration is stale, so the file is preserved.
+  static func removeStaleRegistration() throws {
+    try removeStaleRegistration(
       agentURL: defaultAgentURL,
       bundlePath: currentBundlePath
     )
   }
 
-  static func removeStaleRegistration(agentURL: URL, bundlePath: String) {
-    guard FileManager.default.fileExists(atPath: agentURL.path),
-          !isEnabled(agentURL: agentURL, bundlePath: bundlePath) else {
+  static func removeStaleRegistration(
+    agentURL: URL,
+    bundlePath: String
+  ) throws {
+    guard FileManager.default.fileExists(atPath: agentURL.path) else {
       return
     }
-    try? FileManager.default.removeItem(at: agentURL)
+    guard let plist = readPlist(at: agentURL),
+          let arguments = plist["ProgramArguments"] as? [String],
+          let registeredPath = arguments.last,
+          registeredPath != bundlePath else {
+      return
+    }
+    try FileManager.default.removeItem(at: agentURL)
   }
 
   static func setEnabled(_ enabled: Bool) throws {

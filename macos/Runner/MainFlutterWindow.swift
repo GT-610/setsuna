@@ -182,8 +182,18 @@ class MainFlutterWindow: NSWindow {
     ).setMethodCallHandler { call, result in
       switch call.method {
       case "launchAtStartupIsEnabled":
-        LoginItem.removeStaleRegistration()
-        result(LoginItem.isEnabled)
+        do {
+          try LoginItem.removeStaleRegistration()
+          result(LoginItem.isEnabled)
+        } catch {
+          result(
+            FlutterError(
+              code: "login_item_cleanup_failed",
+              message: "\(error)",
+              details: nil
+            )
+          )
+        }
       case "launchAtStartupSetEnabled":
         guard let arguments = call.arguments as? [String: Any],
               let enabled = arguments["setEnabledValue"] as? Bool else {
